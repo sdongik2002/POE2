@@ -1,0 +1,1614 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마샬 아티스트 기름 포화 빌드 가이드 (패스 오브 엑자일 2 1.0)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+:root{
+ color-scheme:light dark;
+ --bg:light-dark(#f4f6f9,#0b1017);
+ --bg2:light-dark(#ffffff,#121a24);
+ --band:light-dark(#0e1624,#070c14);
+ --ink:light-dark(#141c24,#e6edf5);
+ --mute:light-dark(#4d5d6e,#94a8bd);
+ --line:light-dark(#d5dfe8,#243242);
+ --acc:light-dark(#0277bd,#38bdf8);
+ --oil:light-dark(#b45309,#fbbf24);
+ --imp:light-dark(#b3261e,#ff8a7a);
+ --impbg:light-dark(#fdecea,#3a1714);
+ --chip:light-dark(#e9eff5,#182330);
+ --mark:light-dark(#ffe58a,#5f5112);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:180px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+a{color:var(--acc)}
+h1,h2,h3{font-family:"Do Hyeon","Noto Sans KR",sans-serif;font-weight:400;line-height:1.15;margin:0;text-wrap:balance}
+button{font:500 14px "Noto Sans KR",sans-serif;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Hero */
+.hero{background:var(--band);color:#e6eef8;padding:clamp(28px,4vw,52px) max(5vw,16px) clamp(24px,3vw,38px)}
+.hero .in{max-width:1240px;margin:0 auto;display:grid;gap:22px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:center}
+.hero h1{font-size:clamp(32px,4.8vw,50px);color:#fff}
+.hero p{margin:8px 0 0;color:#bfd0e4;max-width:62ch}
+.by{font-size:14px;color:#8fa6c2;margin-bottom:6px}
+.badge-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.badge{font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:#162336;border:1px solid #2b4263;color:#7dd3fc}
+.badge.gold{color:#fcd34d;border-color:#6b4e16;background:#261d0e}
+.art{border-radius:16px;border:1px solid #263a56;background:radial-gradient(120% 90% at 70% 30%,#143252 0,#0d1b2e 58%,#070c14 100%);padding:10px}
+.art svg{display:block;width:100%;height:auto}
+.tl{font-size:14px;color:#9cb3cc;margin:0 0 8px}
+.track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;list-style:none;margin:0;padding:0}
+.st{background:#121f33;border:1px solid #263a56;border-radius:14px;padding:12px 12px 14px}
+.st b{display:block;font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:clamp(18px,2vw,23px);color:#fff;line-height:1.18}
+.st small{color:#9cb3cc;font-size:13px;display:block;margin-top:3px}
+.st:nth-child(odd) b{color:#7dd3fc}
+.st:nth-child(even) b{color:#fcd34d}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px}
+.links a{display:block;text-decoration:none;background:#121f33;border:1px solid #263a56;border-radius:14px;padding:12px;color:#e6eef8;transition:border-color .15s}
+.links a b{display:block;font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:19px;color:#7dd3fc}
+.links a small{color:#9cb3cc;font-size:12.5px}
+.links a:hover{border-color:#fbbf24}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}.track{grid-template-columns:repeat(2,minmax(0,1fr))}.links{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Sticky Control Bar */
+.bar{position:sticky;top:0;z-index:20;background:var(--bg2);border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
+.bar .in{max-width:1240px;margin:0 auto;display:grid;gap:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.search{flex:1 1 260px;display:flex;gap:6px}
+.search input{flex:1;font:16px "Noto Sans KR",sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+.tabs a{flex:none;text-decoration:none;color:var(--ink);padding:8px 14px;border-radius:999px;border:1px solid var(--line);font-weight:500;font-size:15px;min-height:40px;display:flex;align-items:center}
+.tabs a[aria-selected=true]{background:var(--acc);color:light-dark(#fff,#081018);border-color:var(--acc);font-weight:700}
+.tabs a[data-t=asc]{border:2px solid var(--oil);color:var(--oil);font-weight:700}
+.tabs a[data-t=asc][aria-selected=true]{background:var(--oil);color:light-dark(#fff,#0b1017)}
+.hint{font-size:13px;color:var(--mute);min-height:1em}
+@media(max-width:600px){.bar{position:static}.tabs{flex-wrap:wrap}html{scroll-padding-top:16px}}
+
+/* Main Layout & Cards */
+main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 64px}
+.panel{display:grid;grid-template-columns:200px minmax(0,1fr);gap:28px}
+.panel[hidden]{display:none}
+.toc{position:sticky;top:170px;align-self:start;font-size:14px}
+.toc b{display:block;margin-bottom:6px;color:var(--mute);font-weight:500}
+.toc a{display:block;padding:5px 0 5px 10px;color:var(--ink);text-decoration:none;border-left:2px solid var(--line)}
+.toc a:hover{border-color:var(--acc);color:var(--acc)}
+.ptitle{font-size:clamp(28px,3.4vw,40px);margin-bottom:6px}
+.lead{color:var(--mute);margin:0 0 18px}
+
+details.blk{background:var(--bg2);border:1px solid var(--line);border-radius:14px;margin:0 0 14px;padding:0 18px}
+details.blk>summary{cursor:pointer;list-style:none;padding:14px 0;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+details.blk>summary::-webkit-details-marker{display:none}
+details.blk>summary::before{content:"▸";color:var(--acc);transition:transform .15s}
+details.blk[open]>summary::before{transform:rotate(90deg)}
+details.blk h3{font-size:23px;flex:1 1 auto}
+.tag{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:1px 9px;white-space:nowrap}
+details.hot{border:2px solid var(--imp);background:var(--impbg)}
+details.hot h3,details.hot .tag{color:var(--imp);border-color:var(--imp)}
+details.gold{border:2px solid var(--oil)}
+details.gold h3,details.gold .tag{color:var(--oil);border-color:var(--oil)}
+.body{padding:0 0 16px}
+.ln{margin:0 0 8px}
+.imp{color:var(--imp);font-weight:700}
+.k{font-weight:700;color:var(--acc)}
+.c{font-weight:700;color:var(--oil)}
+.tip{color:var(--acc);font-weight:600;padding:8px 12px;margin:10px 0 0;border-left:3px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:0 8px 8px 0}
+.kid{color:var(--oil);font-weight:600;padding:8px 12px;margin:6px 0 10px;border-left:3px solid var(--oil);background:color-mix(in srgb,var(--oil) 11%,transparent);border-radius:0 8px 8px 0}
+.note{font-size:13.5px;color:var(--mute);padding:6px 12px;margin:10px 0 0;border-left:3px solid var(--line)}
+ul.dot{margin:4px 0 8px;padding-left:1.25em}
+ul.dot li{margin:3px 0}
+
+table{width:100%;border-collapse:collapse;margin:8px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:13px}
+.empty{color:var(--mute);padding:20px 0;font-size:16px}
+.searching .toc{display:none}
+.searching .panel{grid-template-columns:minmax(0,1fr)}
+@media(max-width:860px){.panel{grid-template-columns:minmax(0,1fr)}.toc{position:static;display:flex;flex-wrap:wrap;gap:4px 12px}.toc b{width:100%}.toc a{border:0;padding:2px 0}}
+@media(max-width:600px){details.blk{padding:0 12px}table{font-size:13.5px}}
+
+/* Skill Cards */
+.skc{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;margin:8px 0 12px}
+.card{background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.ch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cn{font-weight:800;font-size:16px;color:var(--oil);flex:1 1 auto}
+.cb{font-size:12px;font-weight:700;border:1px solid currentColor;border-radius:6px;padding:1px 8px;color:var(--mute)}
+.cb.m{color:var(--imp)}.cb.s{color:var(--acc)}.cb.b{color:var(--oil)}
+.lv{flex:none;font-size:12px;font-weight:700;color:var(--oil);border:1px solid currentColor;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.sup{list-style:none;margin:8px 0 0 10px;padding:0 0 0 14px;border-left:2px solid var(--line)}
+.sup li{position:relative;padding:3px 0;font-weight:700;color:var(--acc)}
+.sup li::before{content:"";position:absolute;left:-14px;top:50%;width:10px;border-top:2px solid var(--line)}
+.sup li em{font-style:normal;font-size:12px;font-weight:600;color:var(--oil);margin-left:6px}
+.cnote{margin:8px 0 0;font-size:13px;color:var(--mute)}
+
+/* Steps, Checklist, Pros/Cons, Leveling */
+.steps{list-style:none;margin:8px 0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;padding:9px 0;border-bottom:1px dashed var(--line)}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:color-mix(in srgb,var(--oil) 18%,transparent);color:var(--oil);font-weight:800}
+
+.chk{list-style:none;padding:0;margin:6px 0}
+.chk label{display:flex;gap:10px;align-items:flex-start;padding:7px 0;cursor:pointer;border-bottom:1px dashed var(--line)}
+.chk input{width:20px;height:20px;margin-top:3px;accent-color:var(--oil);flex:none}
+.chk input:checked+span{text-decoration:line-through;color:var(--mute)}
+
+.pc{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:0 0 14px}
+.pc>div{background:var(--bg2);border:2px solid var(--line);border-radius:14px;padding:14px 16px}
+.pc h3{font-size:22px;margin-bottom:8px}
+.pc .pro{border-color:var(--acc)}.pc .pro h3{color:var(--acc)}
+.pc .con{border-color:var(--imp)}.pc .con h3{color:var(--imp)}
+
+.lvl{list-style:none;margin:8px 0;padding:0}
+.lvl li{display:grid;grid-template-columns:122px minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.lvl .lb{align-self:start;text-align:center;font-family:"Do Hyeon",sans-serif;font-size:19px;line-height:1.2;color:var(--oil);background:color-mix(in srgb,var(--oil) 14%,transparent);border-radius:10px;padding:8px 6px}
+.lvl b{font-size:17px}.lvl p{margin:4px 0 0}.lvl .sub{color:var(--mute);font-size:14px}
+.lvl .ev{font-size:13.5px;font-weight:700;color:var(--acc)}
+@media(max-width:600px){.lvl li{grid-template-columns:minmax(0,1fr);gap:6px}.lvl .lb{justify-self:start;padding:4px 12px}}
+
+.pr{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:1px 10px;white-space:nowrap;border:1px solid currentColor}
+.pr.p1{color:var(--imp)}.pr.p2{color:var(--acc)}.pr.p3{color:var(--mute)}
+
+.lg{list-style:none;padding:0;margin:8px 0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px}
+.lg i{display:inline-block;width:13px;height:13px;border-radius:4px;margin-right:6px;vertical-align:-2px}
+figure.tree{margin:10px 0}
+figure.tree .svgwrap{border-radius:12px;border:1px solid var(--line);background:#0c1420;padding:12px;cursor:zoom-in;overflow:hidden}
+figure.tree svg{display:block;width:100%;height:auto}
+figure.tree figcaption{font-size:13px;color:var(--mute);margin-top:6px}
+#lbx{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.92);display:grid;place-items:center;padding:24px;overflow:auto;cursor:zoom-out}
+#lbx svg{display:block;width:min(1100px,95vw);height:auto;background:#0c1420;border-radius:14px;padding:16px}
+
+@media(max-width:600px){
+ .stack thead{display:none}
+ .stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+ .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.2em}
+ .stack td::before{content:attr(data-l);float:inline-start;width:5.7em;margin-inline-start:-6.2em;color:var(--mute);font-size:13px}
+}
+footer{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 48px;font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+
+<header class="hero">
+ <div class="in">
+  <div class="top">
+   <div>
+    <div class="by">패스 오브 엑자일 2 · 1.0 리그 스타터 &amp; 엔드게임 공략</div>
+    <h1>마샬 아티스트 기름 포화 빌드 가이드</h1>
+    <p>마법 종을 냠냠 먹어 번개 구슬(권능 충전)을 모은 뒤, 와이번으로 변신해 전기 기름 기관총을 쏘는 1.0 최상위 티어 빌드입니다. 초등학생도 한 번에 이해할 수 있는 쉬운 비유와 실전 1.0 핵심 수치를 함께 담았습니다.</p>
+    <div class="badge-row">
+     <span class="badge">몽크 · 마샬 아티스트</span>
+     <span class="badge gold">1.0 최상위 티어 스타터</span>
+     <span class="badge">무기: 부적 (와이번 변신)</span>
+     <span class="badge gold">노출 -30% &amp; 360° 맵핑</span>
+    </div>
+   </div>
+
+   <div class="art" aria-label="공허의 집중 종, 포식 충전, 와이번 기름 포화 핵심 메커니즘 도식">
+    <svg viewBox="0 0 560 240" xmlns="http://www.w3.org/2000/svg" role="img">
+     <defs>
+      <radialGradient id="gBell" cx="50%" cy="50%" r="50%">
+       <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.9"/>
+       <stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="gOil" cx="50%" cy="50%" r="50%">
+       <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.95"/>
+       <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="gBeam" x1="0%" y1="50%" x2="100%" y2="50%">
+       <stop offset="0%" stop-color="#fbbf24"/>
+       <stop offset="50%" stop-color="#38bdf8"/>
+       <stop offset="100%" stop-color="#e0f2fe"/>
+      </linearGradient>
+     </defs>
+     <!-- Background grid glow -->
+     <circle cx="95" cy="118" r="56" fill="url(#gBell)" opacity="0.28"/>
+     <circle cx="268" cy="118" r="46" fill="url(#gOil)" opacity="0.28"/>
+     <circle cx="442" cy="118" r="68" fill="url(#gOil)" opacity="0.32"/>
+
+     <!-- Step 1: Hollow Focus Bell -->
+     <g transform="translate(22,58)">
+      <rect x="0" y="0" width="122" height="122" rx="14" fill="#122136" stroke="#fbbf24" stroke-width="1.5"/>
+      <path d="M61 24 C47 24 41 36 41 52 L37 66 L85 66 L81 52 C81 36 75 24 61 24 Z" fill="#fbbf24" opacity="0.9"/>
+      <circle cx="61" cy="71" r="5" fill="#fde68a"/>
+      <path d="M39 26 Q31 38 37 50 M83 26 Q91 38 85 50" stroke="#fcd34d" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <text x="61" y="95" text-anchor="middle" fill="#fcd34d" font-family="Do Hyeon,sans-serif" font-size="16">1. 마법 종</text>
+      <text x="61" y="111" text-anchor="middle" fill="#bfd0e4" font-size="10.5">공허의 집중 (최대 3)</text>
+     </g>
+
+     <!-- Arrow 1->2 -->
+     <path d="M150 118 L182 118" stroke="#fbbf24" stroke-width="3" stroke-dasharray="5 4"/>
+     <polygon points="182,112 193,118 182,124" fill="#fbbf24"/>
+
+     <!-- Step 2: Devour -> Power Charges -->
+     <g transform="translate(198,58)">
+      <rect x="0" y="0" width="126" height="122" rx="14" fill="#122136" stroke="#38bdf8" stroke-width="1.5"/>
+      <circle cx="42" cy="48" r="11" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2"/>
+      <circle cx="63" cy="36" r="12" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2"/>
+      <circle cx="84" cy="48" r="11" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2"/>
+      <path d="M63 28 L59 37 L65 37 L61 45" stroke="#0b1017" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="63" y="82" text-anchor="middle" fill="#7dd3fc" font-family="Do Hyeon,sans-serif" font-size="16">2. 포식 냠냠</text>
+      <text x="63" y="98" text-anchor="middle" fill="#e6eef8" font-size="10.5">권능 충전 풀충전</text>
+      <text x="63" y="112" text-anchor="middle" fill="#ff8a7a" font-size="10">1.0: 쏘기 전 미리!</text>
+     </g>
+
+     <!-- Arrow 2->3 -->
+     <path d="M330 118 L362 118" stroke="url(#gBeam)" stroke-width="4"/>
+     <polygon points="362,111 374,118 362,125" fill="#7dd3fc"/>
+
+     <!-- Step 3: Wyvern Oil Barrage -->
+     <g transform="translate(380,36)">
+      <rect x="0" y="0" width="160" height="166" rx="16" fill="#10253f" stroke="#7dd3fc" stroke-width="2"/>
+      <!-- Wyvern silhouette + 360 nova rays -->
+      <g transform="translate(76,68)">
+       <circle cx="0" cy="0" r="38" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.7"/>
+       <path d="M-38 0 L-52 0 M38 0 L52 0 M0 -38 L0 -48 M0 38 L0 48 M-27 -27 L-37 -37 M27 -27 L37 -37 M-27 27 L-37 37 M27 27 L37 37" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round"/>
+       <!-- Stylized Wyvern head/wings -->
+       <path d="M-26 -8 L-10 -20 L0 -6 L10 -20 L26 -8 L16 10 L0 20 L-16 10 Z" fill="#38bdf8" opacity="0.9"/>
+       <circle cx="-6" cy="-2" r="2.3" fill="#0b1017"/>
+       <circle cx="6" cy="-2" r="2.3" fill="#0b1017"/>
+       <path d="M-4 6 L0 12 L4 6" stroke="#fef08a" stroke-width="2" fill="none"/>
+      </g>
+      <text x="76" y="132" text-anchor="middle" fill="#fff" font-family="Do Hyeon,sans-serif" font-size="17">3. 기름 포화 기관총</text>
+      <text x="76" y="148" text-anchor="middle" fill="#7dd3fc" font-size="10.5">1.5초당 1충전 · 노출 -30%</text>
+      <text x="76" y="160" text-anchor="middle" fill="#fcd34d" font-size="10">폭발 투사체 I = 360° 맵핑</text>
+     </g>
+
+     <!-- Top caption -->
+     <text x="280" y="24" text-anchor="middle" fill="#9cb3cc" font-size="12">보스 방에 잡몹이 없어도 가능! 공허의 종 → 포식 → 전기 기름 샷건</text>
+    </svg>
+   </div>
+  </div>
+
+  <div>
+   <p class="tl">보스전 원콤 5단계 (누르는 순서 그대로)</p>
+   <ol class="track">
+    <li class="st"><b>① 마법 종 소환</b><small>공허의 집중 자동 생성</small></li>
+    <li class="st"><b>② 포식으로 냠냠</b><small>권능 충전 미리 풀충전</small></li>
+    <li class="st"><b>③ 급습 · 찢기</b><small>표식 + 퇴각 II 예열</small></li>
+    <li class="st"><b>④ 기름 포화 꾹~</b><small>와이번 전기 기관총</small></li>
+    <li class="st"><b>⑤ 노출 -30% 폭딜</b><small>샷건 다단히트로 순삭</small></li>
+   </ol>
+  </div>
+
+  <div>
+   <p class="tl">참고 원문 및 1.0 검증 자료</p>
+   <div class="links">
+    <a href="https://maxroll.gg/poe2/build-guides/oil-barrage-martial-artist-build-guide" target="_blank" rel="noopener"><b>맥스롤 1.0 가이드</b><small>장비 원소 피해 · 쿨감 · 레벨링 기준</small></a>
+    <a href="https://guides-factory.com/guides/poe2-martial-artist-oil-barrage-build" target="_blank" rel="noopener"><b>가이즈 팩토리 1.0</b><small>1.0 변경점 · 엔드게임 세팅</small></a>
+    <a href="https://trees.gamemeca.com/view.php?gid=1785514" target="_blank" rel="noopener"><b>국민트리 1.0 스타터</b><small>공허의 집중-포식-기름 포화 요약</small></a>
+    <a href="https://metabot.gg/ko_KR/path-of-exile-2/ascendancies/martial-artist" target="_blank" rel="noopener"><b>메타봇 전직 정보</b><small>마샬 아티스트 한글 전직 노드</small></a>
+    <a href="https://poe2db.tw/kr/Salvo" target="_blank" rel="noopener"><b>PoE2DB 포화 정보</b><small>보조 3등급 · 33레벨 해금</small></a>
+    <a href="https://mobalytics.gg/poe-2/builds/sargetwo-the-best-monk-leveling-guide" target="_blank" rel="noopener"><b>모바일리틱스 레벨링</b><small>1.0 몽크 찢기·퇴각 2 연계</small></a>
+   </div>
+  </div>
+ </div>
+</header>
+
+<div class="bar">
+ <div class="in">
+  <div class="row">
+   <div class="search">
+    <input id="q" type="search" placeholder="모든 탭 검색 (예: 돌주먹, 폭발 투사체, 가시투성이 부적, 31레벨, 쿨감)..." aria-label="빌드 가이드 전체 검색">
+    <button id="qx" type="button">지우기</button>
+   </div>
+   <button id="fold" type="button">모두 접기</button>
+   <button id="theme" type="button" aria-label="밝은 테마와 어두운 테마 전환">테마 전환</button>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="가이드 섹션">
+   <a href="#ov" data-t="ov" role="tab" aria-selected="true">한눈에 보기</a>
+   <a href="#sk" data-t="sk" role="tab" aria-selected="false">스킬 · 보조젬</a>
+   <a href="#tr" data-t="tr" role="tab" aria-selected="false">스킬트리</a>
+   <a href="#ge" data-t="ge" role="tab" aria-selected="false">장비</a>
+   <a href="#lv" data-t="lv" role="tab" aria-selected="false">레벨링</a>
+   <a href="#pl" data-t="pl" role="tab" aria-selected="false">운영</a>
+   <a href="#asc" data-t="asc" role="tab" aria-selected="false">전직</a>
+  </nav>
+  <div class="hint" id="hint" aria-live="polite"></div>
+ </div>
+</div>
+
+<main>
+ <p class="empty" id="empty" hidden>검색어와 일치하는 항목이 없습니다. 다른 키워드(예: 기름, 포식, 장갑, 종)로 찾아보세요.</p>
+
+ <!-- TAB 1: 한눈에 보기 -->
+ <section class="panel" id="ov">
+  <aside class="toc" aria-label="한눈에 보기 목차"></aside>
+  <div>
+   <h2 class="ptitle">한눈에 보기</h2>
+   <p class="lead">패스 오브 엑자일 2 1.0 최상위 티어 리그 스타터, 마샬 아티스트 기름 포화 빌드의 핵심 원리와 1.0 주의사항을 먼저 짚어봅니다.</p>
+
+   <details class="blk gold" id="ov-kid" open>
+    <summary><h3>초등학생도 10초 만에 이해하는 핵심 원리</h3><span class="tag">3줄 요약</span></summary>
+    <div class="body">
+     <p class="kid">비유로 기억하세요! ① 몸 옆에 <b>마법 종</b>이 뿅뿅 생김 → ② 그 종을 <b>냠냠 먹어서 번개 건전지</b>를 채움 → ③ <b>용(와이번)으로 변신</b>해서 번개 기름 기관총을 따다다다 쏨!</p>
+     <ul class="dot">
+      <li><span class="c">1단계 — 공허의 집중:</span> 마샬 아티스트 전직을 하면 캐릭터 주변에 마법 종이 자동으로 최대 3개까지 생깁니다. 보스 방에 잡몹이 하나도 없어도 무한으로 재료가 생깁니다.</li>
+      <li><span class="k">2단계 — 포식:</span> 방금 생긴 마법 종이나 쓰러진 몬스터를 꿀꺽 먹어서 <span class="k">권능 충전</span>이라는 파란 번개 구슬을 채웁니다.</li>
+      <li><span class="k">3단계 — 기름 포화:</span> <span class="c">부적</span> 무기를 끼고 스킬을 꾹 누르면 와이번으로 변신! 번개 구슬이 없으면 기름 3방만 쏘고 끝나지만, 번개 구슬이 있으면 <b>1.5초마다 구슬 1개씩 쓰면서</b> 전기 기름 기관총을 쉴 새 없이 쏟아냅니다.</li>
+     </ul>
+     <p class="tip">기름이 순서대로 날아가기 때문에 보스 코앞에서 쏘면 투사체가 겹쳐 맞는(샷건) 폭발적인 단일 딜이 나오고, 적의 모든 원소 저항을 <b>30% 깎는 노출</b>까지 자동으로 걸립니다.</p>
+    </div>
+   </details>
+
+   <details class="blk hot" id="ov-10" open>
+    <summary><h3>1.0 패치 필수 주의사항 (0.5와 달라진 점)</h3><span class="tag">필독</span></summary>
+    <div class="body">
+     <p class="ln">0.5 시절 워낙 강력해서 일부 하향과 시스템 변경이 들어갔지만, 여전히 <b>1.0 최상위 티어 스타터</b>입니다. 다만 아래 4가지를 모르면 딜이 확 떨어집니다.</p>
+     <ul class="dot">
+      <li><span class="imp">채널링 중 권능 충전 획득 불가:</span> 1.0부터 강화된 기름 포화를 쏘는 도중에는 권능 충전을 새로 얻을 수 없습니다. 반드시 <b>쏘기 전에 포식으로 권능 충전을 가득 채운 뒤</b> 발사하세요!</li>
+      <li><span class="imp">스킬트리 치명타 확률 대거 삭제:</span> 1.0에서 패시브 트리의 치명타 확률 노드가 대부분 사라졌습니다. 이제 치명타는 <b>가시투성이 부적</b>과 전직 노드 <b>돌주먹의 도</b> 장갑으로 챙겨야 합니다.</li>
+      <li><span class="imp">폭발 투사체 II 금지:</span> 맵핑용 360° 확산 보조젬은 반드시 <b>폭발 투사체 I</b>만 쓰세요. II 등급은 다른 핵심 보조젬 장착을 막습니다.</li>
+      <li><span class="imp">일부 보조젬 · 키스톤 변경:</span> <code>인내의 충격</code>는 1.0에서 강타 기절 시에만 작동하고, <code>실명 II</code>는 <code>눈부신 효력</code>로 변경되었습니다. 0.5 창 스왑용 <code>죽음의 춤</code> 키스톤은 1.0에서 삭제되었습니다.</li>
+      <li><span class="k">1.0 상향 포인트:</span> 기름 포화에 <b>피해의 25% 추가 번개 피해 획득</b>이 추가되었고, 노출 기본치가 -20% → <b>-30%</b>로 상향되었습니다. 또한 모든 직업의 <b>부적 슬롯이 6칸</b>으로 늘어나 방어 세팅이 훨씬 여유로워졌습니다.</li>
+     </ul>
+    </div>
+   </details>
+
+   <details class="blk" id="ov-mech" open>
+    <summary><h3>핵심 메커니즘 요약표</h3><span class="tag">용어 사전</span></summary>
+    <div class="body">
+     <table class="stack">
+      <thead><tr><th>요소</th><th>역할 (쉬운 설명)</th><th>핵심 수치 · 조건</th></tr></thead>
+      <tbody>
+       <tr><td><b>부적</b></td><td>와이번 변신을 가능하게 해주는 전용 무기</td><td>후반 <b>가시투성이 부적</b> 추천 (기본 치명타 높음)</td></tr>
+       <tr><td><b>공허의 집중</b></td><td>주변에 마법 종을 자동 소환하는 전직 스킬</td><td>최대 3개 유지 · <b>재사용 대기시간 회복(쿨감)</b> 필수</td></tr>
+       <tr><td><b>포식</b></td><td>종이나 시체를 먹어 번개 구슬(권능 충전) 생성</td><td>보스전에서도 종을 먹어 무한 충전 가능</td></tr>
+       <tr><td><b>기름 포화</b></td><td>권능 충전을 태워 전기 기름 기관총을 쏘는 주력기</td><td><b>31레벨(9등급 젬)</b> · 1.5초당 1충전 · <b>+25% 추가 번개 피해 · 노출 -30%</b></td></tr>
+       <tr><td><b>폭발 투사체 I</b></td><td>기름을 앞이 아니라 내 주변 360° 사방으로 발사</td><td>맵핑 속도 급상승 (주의: II 등급 사용 금지)</td></tr>
+      </tbody>
+     </table>
+    </div>
+   </details>
+
+   <div class="pc" id="ov-pc">
+    <div class="pro">
+     <h3>장점 (이럴 때 최고!)</h3>
+     <ul class="dot">
+      <li><b>필수 유니크 없음:</b> 맨땅 리그 스타터로 시작해도 상점/드랍 희귀 장비만으로 엔드게임까지 쭉 밀 수 있습니다.</li>
+      <li><b>보스 폭딜 + 360° 맵핑 둘 다 최상급:</b> 기름 포화 하나로 잡몹 청소와 보스 원콤을 모두 해결합니다.</li>
+      <li><b>보스전 자원 걱정 끝:</b> 공허의 집중 종을 포식으로 먹으면 잡몹이 없는 보스 방에서도 권능 충전이 끊기지 않습니다.</li>
+      <li><b>단단한 생존력:</b> 회피 + 에너지 보호막 + 혼의 춤 조합으로 안정적이며, 극후반 카오스 면역 전환도 가능합니다.</li>
+     </ul>
+    </div>
+    <div class="con">
+     <h3>단점 (미리 알아둘 점)</h3>
+     <ul class="dot">
+      <li><b>31레벨 전까지 초반 슬로우 스타터:</b> 기름 포화가 31레벨(9등급 젬)에 열려서 그전에는 다른 스킬로 버텨야 합니다.</li>
+      <li><b>1.0 사전 충전 습관 필요:</b> 쏘는 도중에 충전이 안 되므로, 발사 전 포식으로 구슬을 채우는 리듬에 익숙해져야 합니다.</li>
+      <li><b>채널링 시 제자리 멈춤:</b> 보스에게 극딜을 꽂을 때 잠깐 제자리에 서야 하므로 패턴을 보고 쏘는 센스가 필요합니다.</li>
+     </ul>
+    </div>
+   </div>
+  </div>
+ </section>
+
+ <!-- TAB 2: 스킬 · 보조젬 -->
+ <section class="panel" id="sk" hidden>
+  <aside class="toc" aria-label="스킬 및 보조젬 목차"></aside>
+  <div>
+   <h2 class="ptitle">스킬 · 보조젬</h2>
+   <p class="lead">어떤 스킬에 어떤 보조젬(강화 보석)을 끼워야 하는지 역할별로 정리했습니다. <span class="imp">빨간 태그</span>가 주력기입니다.</p>
+
+   <details class="blk" id="sk-main" open>
+    <summary><h3>공격 · 충전 핵심 스킬 링크</h3><span class="tag">필수 4종</span></summary>
+    <div class="body">
+     <p class="kid">기름 포화에 <b>폭발 투사체 I</b>을 끼우면 사방으로 펑펑 터지는 분수대가 되고, <b>포식</b>에는 충전 구슬이 더 잘 나오는 보석을 끼웁니다.</p>
+     <div class="skc">
+      <div class="card">
+       <div class="ch"><span class="cn">기름 포화</span><span class="lv">31레벨 · 9등급</span><span class="cb m">주력 딜</span></div>
+       <ul class="sup">
+        <li>폭발 투사체 I <em>360° 확산 · II 금지!</em></li>
+        <li>포화 <em>보조 3등급 · 33레벨</em></li>
+        <li>퇴각 II <em>보스전 찢기 연계</em></li>
+        <li>라키아타의 흐름 <em>엔드게임 · 젬 퀄리티 0% 유지</em></li>
+       </ul>
+       <p class="cnote">권능 충전 소모 시 1.5초마다 1개 소비하며 전기 기름 연사 + 노출(-30%). 액트 4 확정 상급 쥬얼러 오브는 무조건 여기에 사용!</p>
+      </div>
+
+      <div class="card">
+       <div class="ch"><span class="cn">포식</span><span class="lv">충전 엔진</span><span class="cb s">권능 수급</span></div>
+       <ul class="sup">
+        <li>넘치는 충전 <em>구슬 추가 획득</em></li>
+        <li>빠른 공격 III <em>먹는 속도 단축</em></li>
+        <li>타오르는 치명타 <em>치명타 보조</em></li>
+        <li>인내의 충격 <em>1.0: 강타 기절 시 발동</em></li>
+       </ul>
+       <p class="cnote">공허의 집중 종이나 쓰러진 적을 삼켜 권능 충전을 채웁니다. 1.0에서는 기름 포화 발사 전에 미리 눌러두세요.</p>
+      </div>
+
+      <div class="card">
+       <div class="ch"><span class="cn">공허의 집중</span><span class="lv">전직 스킬</span><span class="cb b">종 소환</span></div>
+       <ul class="sup">
+        <li>재사용 대기시간 회복 <em>필수 1순위!</em></li>
+        <li>생명력 흡수 III <em>생명력 흡수 보조</em></li>
+        <li>아일리트의 종 <em>엔드게임 시너지</em></li>
+       </ul>
+       <p class="cnote">주변에 자동으로 최대 3개의 마법 종을 생성합니다. 쿨감을 챙길수록 종이 빨리 나와 딜 공백이 사라집니다.</p>
+      </div>
+
+      <div class="card">
+       <div class="ch"><span class="cn">찢기 &amp; 급습</span><span class="lv">6레벨 · 3등급</span><span class="cb s">이동·예열</span></div>
+       <ul class="sup">
+        <li>급습 + 동결의 징표 또는 포식자의 징표 <em>보스 표식</em></li>
+        <li>찢기 (부적 기본 공격) <em>기름 포화 직전 1타 → 퇴각 II 발동</em></li>
+       </ul>
+       <p class="cnote">급습으로 빠르게 뛰어다니며 표식을 걸고, 보스 앞에서는 찢기 한 대 후 기름 포화를 쏘면 데미지가 확 올라갑니다.</p>
+      </div>
+     </div>
+     <p class="note">라키아타의 흐름를 사용하는 엔드게임 세팅에서는 기름 포화 스킬젬에 퀄리티(품질)를 바르지 않는 것이 정석입니다.</p>
+    </div>
+   </details>
+
+   <details class="blk" id="sk-buff" open>
+    <summary><h3>정신력 지속 버프 &amp; 선택 스왑</h3><span class="tag">오라 · 생존</span></summary>
+    <div class="body">
+     <div class="skc">
+      <div class="card">
+       <div class="ch"><span class="cn">얼음의 전령</span><span class="cb m">맵핑 핵심</span></div>
+       <p class="cnote">얼어붙은 적이 산산조각 나며 연쇄 폭발을 일으켜 맵핑 속도를 폭발적으로 올려줍니다.</p>
+      </div>
+      <div class="card">
+       <div class="ch"><span class="cn">혼의 춤 · 바람의 무희</span><span class="cb b">생존 코어</span></div>
+       <p class="cnote"><code>혼의 춤</code>(회피 기반 에너지 보호막 즉시 회복) + <code>바람의 무희</code>(회피 증폭)로 단단한 방어막을 만듭니다.</p>
+      </div>
+      <div class="card">
+       <div class="ch"><span class="cn">지속되는 환상</span><span class="cb s">맵핑 충전 대안</span></div>
+       <ul class="sup">
+        <li>지속 시간 연장 + 넘치는 충전</li>
+       </ul>
+       <p class="cnote">구르기 시 분신을 남겨 적이 깨뜨리면 권능 충전을 얻는 대안 세팅입니다. 극후반 자동 충전 엔진(<code>신성 모독 + 반발</code>)은 <b>15티어 기준 두 젬 모두 최소 18레벨</b>이어야 하며, 보조젬은 반드시 <b><code>반발 → 살아있는 번개 II → 고조 II → 아일리트의 종 → 넘치는 충전 II</code></b> 순서대로 끼워야 장착됩니다.</p>
+      </div>
+      <div class="card">
+       <div class="ch"><span class="cn">무기 세트 1 스왑 (선택)</span><span class="cb">엔드게임 기동성</span></div>
+       <p class="cnote">공격 속도가 빠른 창에 <b>소용돌이 베기</b>를 세팅해 맵 이동 속도를 높이고, 전투 시 무기 세트 2 부적으로 자동 전환해 기름 포화를 쏩니다.</p>
+      </div>
+     </div>
+    </div>
+   </details>
+  </div>
+ </section>
+
+ <!-- TAB 3: 스킬트리 -->
+ <section class="panel" id="tr" hidden>
+  <aside class="toc" aria-label="스킬트리 목차"></aside>
+  <div>
+   <h2 class="ptitle">스킬트리</h2>
+   <p class="lead">1.0 패치에서 패시브 트리의 치명타 확률이 크게 줄어든 만큼, 트리는 <b>생존(회피·보호막) + 원소·공격·투사체 피해 + 쿨타임·충전 효율</b>에 집중합니다.</p>
+
+   <details class="blk" id="tr-map" open>
+    <summary><h3>패시브 트리 성장 경로 개념도 (클릭해 확대)</h3><span class="tag">방향 가이드</span></summary>
+    <div class="body">
+     <p class="kid">지도를 보고 길을 찾아가듯, <b>몽크 시작점</b>에서 ① 튼튼한 방어막(회피/보호막) → ② 전기·기름 데미지 → ③ 종 빨리 나오게(쿨감) 순서로 뻗어나가세요!</p>
+     <figure class="tree">
+      <div class="svgwrap" title="클릭하면 크게 볼 수 있어요">
+<svg viewBox="0 0 1100 660" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="패스 오브 엑자일 2 1.0 마샬 아티스트 기름 포화 패시브 스킬트리">
+ <defs>
+  <radialGradient id="neb1" cx="25%" cy="68%" r="45%">
+   <stop offset="0%" stop-color="#143254" stop-opacity="0.55"/>
+   <stop offset="100%" stop-color="#05080f" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="neb2" cx="76%" cy="24%" r="45%">
+   <stop offset="0%" stop-color="#2a1c47" stop-opacity="0.45"/>
+   <stop offset="100%" stop-color="#05080f" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="goldGlow" cx="50%" cy="50%" r="50%">
+   <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.85"/>
+   <stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="cyanGlow" cx="50%" cy="50%" r="50%">
+   <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.85"/>
+   <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+   <feGaussianBlur stdDeviation="3" result="blur"/>
+   <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+ </defs>
+ <rect width="1100" height="660" rx="12" fill="#05080f"/>
+ <rect width="1100" height="660" rx="12" fill="url(#neb1)"/>
+ <rect width="1100" height="660" rx="12" fill="url(#neb2)"/>
+
+ <circle cx="220" cy="470" r="95" fill="none" stroke="#131e30" stroke-width="1" stroke-dasharray="4 6"/>
+ <circle cx="220" cy="470" r="190" fill="none" stroke="#131e30" stroke-width="1" stroke-dasharray="4 6"/>
+ <circle cx="220" cy="470" r="300" fill="none" stroke="#131e30" stroke-width="1" stroke-dasharray="4 6"/>
+ <circle cx="220" cy="470" r="420" fill="none" stroke="#131e30" stroke-width="1" stroke-dasharray="4 6"/>
+ <circle cx="220" cy="470" r="560" fill="none" stroke="#131e30" stroke-width="1" stroke-dasharray="4 6"/>
+ <circle cx="220" cy="470" r="710" fill="none" stroke="#131e30" stroke-width="1" stroke-dasharray="4 6"/>
+ <g id="bg-web">
+  <line x1="110" y1="180" x2="87.7" y2="161.7" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="110" y1="180" x2="119.2" y2="142.6" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="110" y1="180" x2="151.6" y2="175.8" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="110" y1="180" x2="134.2" y2="200.9" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="110" y1="180" x2="105.5" y2="207.3" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="110" y1="180" x2="86.7" y2="184.0" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="87.7" y1="161.7" x2="119.2" y2="142.6" stroke="#192538" stroke-width="1.2"/>
+  <line x1="119.2" y1="142.6" x2="151.6" y2="175.8" stroke="#192538" stroke-width="1.2"/>
+  <line x1="151.6" y1="175.8" x2="134.2" y2="200.9" stroke="#192538" stroke-width="1.2"/>
+  <line x1="134.2" y1="200.9" x2="105.5" y2="207.3" stroke="#192538" stroke-width="1.2"/>
+  <line x1="105.5" y1="207.3" x2="86.7" y2="184.0" stroke="#192538" stroke-width="1.2"/>
+  <line x1="240" y1="130" x2="282.6" y2="137.0" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="240" y1="130" x2="259.3" y2="153.1" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="240" y1="130" x2="225.1" y2="161.1" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="240" y1="130" x2="215.8" y2="145.5" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="240" y1="130" x2="206.9" y2="106.0" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="240" y1="130" x2="237.3" y2="86.2" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="240" y1="130" x2="273.1" y2="92.9" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="282.6" y1="137.0" x2="259.3" y2="153.1" stroke="#192538" stroke-width="1.2"/>
+  <line x1="259.3" y1="153.1" x2="225.1" y2="161.1" stroke="#192538" stroke-width="1.2"/>
+  <line x1="215.8" y1="145.5" x2="206.9" y2="106.0" stroke="#192538" stroke-width="1.2"/>
+  <line x1="237.3" y1="86.2" x2="273.1" y2="92.9" stroke="#192538" stroke-width="1.2"/>
+  <line x1="273.1" y1="92.9" x2="282.6" y2="137.0" stroke="#192538" stroke-width="1.2"/>
+  <line x1="400" y1="100" x2="430.1" y2="105.4" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="400" y1="100" x2="411.5" y2="127.0" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="400" y1="100" x2="381.6" y2="124.1" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="400" y1="100" x2="369.6" y2="89.2" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="400" y1="100" x2="391.8" y2="72.4" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="400" y1="100" x2="429.5" y2="66.3" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="430.1" y1="105.4" x2="411.5" y2="127.0" stroke="#192538" stroke-width="1.2"/>
+  <line x1="411.5" y1="127.0" x2="381.6" y2="124.1" stroke="#192538" stroke-width="1.2"/>
+  <line x1="381.6" y1="124.1" x2="369.6" y2="89.2" stroke="#192538" stroke-width="1.2"/>
+  <line x1="391.8" y1="72.4" x2="429.5" y2="66.3" stroke="#192538" stroke-width="1.2"/>
+  <line x1="429.5" y1="66.3" x2="430.1" y2="105.4" stroke="#192538" stroke-width="1.2"/>
+  <line x1="580" y1="95" x2="621.4" y2="94.6" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="580" y1="95" x2="610.0" y2="133.2" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="580" y1="95" x2="571.2" y2="127.0" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="580" y1="95" x2="553.0" y2="117.8" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="580" y1="95" x2="548.6" y2="85.6" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="580" y1="95" x2="574.4" y2="45.9" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="580" y1="95" x2="602.3" y2="57.2" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="621.4" y1="94.6" x2="610.0" y2="133.2" stroke="#192538" stroke-width="1.2"/>
+  <line x1="571.2" y1="127.0" x2="553.0" y2="117.8" stroke="#192538" stroke-width="1.2"/>
+  <line x1="553.0" y1="117.8" x2="548.6" y2="85.6" stroke="#192538" stroke-width="1.2"/>
+  <line x1="548.6" y1="85.6" x2="574.4" y2="45.9" stroke="#192538" stroke-width="1.2"/>
+  <line x1="574.4" y1="45.9" x2="602.3" y2="57.2" stroke="#192538" stroke-width="1.2"/>
+  <line x1="602.3" y1="57.2" x2="621.4" y2="94.6" stroke="#192538" stroke-width="1.2"/>
+  <line x1="770" y1="95" x2="745.7" y2="74.9" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="770" y1="95" x2="765.4" y2="51.2" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="770" y1="95" x2="791.8" y2="82.7" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="770" y1="95" x2="793.9" y2="103.7" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="770" y1="95" x2="767.7" y2="134.7" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="770" y1="95" x2="749.1" y2="107.7" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="745.7" y1="74.9" x2="765.4" y2="51.2" stroke="#192538" stroke-width="1.2"/>
+  <line x1="791.8" y1="82.7" x2="793.9" y2="103.7" stroke="#192538" stroke-width="1.2"/>
+  <line x1="749.1" y1="107.7" x2="745.7" y2="74.9" stroke="#192538" stroke-width="1.2"/>
+  <line x1="960" y1="120" x2="955.9" y2="83.4" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="960" y1="120" x2="987.3" y2="91.9" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="960" y1="120" x2="993.9" y2="126.3" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="960" y1="120" x2="969.3" y2="165.3" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="960" y1="120" x2="934.0" y2="136.2" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="960" y1="120" x2="932.9" y2="110.4" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="993.9" y1="126.3" x2="969.3" y2="165.3" stroke="#192538" stroke-width="1.2"/>
+  <line x1="969.3" y1="165.3" x2="934.0" y2="136.2" stroke="#192538" stroke-width="1.2"/>
+  <line x1="934.0" y1="136.2" x2="932.9" y2="110.4" stroke="#192538" stroke-width="1.2"/>
+  <line x1="932.9" y1="110.4" x2="955.9" y2="83.4" stroke="#192538" stroke-width="1.2"/>
+  <line x1="120" y1="320" x2="123.5" y2="282.6" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="120" y1="320" x2="140.0" y2="310.8" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="120" y1="320" x2="139.3" y2="331.4" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="120" y1="320" x2="110.2" y2="358.3" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="120" y1="320" x2="93.2" y2="328.6" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="120" y1="320" x2="84.0" y2="303.7" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="140.0" y1="310.8" x2="139.3" y2="331.4" stroke="#192538" stroke-width="1.2"/>
+  <line x1="139.3" y1="331.4" x2="110.2" y2="358.3" stroke="#192538" stroke-width="1.2"/>
+  <line x1="110.2" y1="358.3" x2="93.2" y2="328.6" stroke="#192538" stroke-width="1.2"/>
+  <line x1="350" y1="260" x2="376.5" y2="287.1" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="350" y1="260" x2="348.2" y2="305.3" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="350" y1="260" x2="324.6" y2="276.3" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="350" y1="260" x2="310.8" y2="244.6" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="350" y1="260" x2="336.3" y2="230.6" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="350" y1="260" x2="378.3" y2="231.4" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="350" y1="260" x2="387.0" y2="255.7" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="376.5" y1="287.1" x2="348.2" y2="305.3" stroke="#192538" stroke-width="1.2"/>
+  <line x1="348.2" y1="305.3" x2="324.6" y2="276.3" stroke="#192538" stroke-width="1.2"/>
+  <line x1="324.6" y1="276.3" x2="310.8" y2="244.6" stroke="#192538" stroke-width="1.2"/>
+  <line x1="310.8" y1="244.6" x2="336.3" y2="230.6" stroke="#192538" stroke-width="1.2"/>
+  <line x1="336.3" y1="230.6" x2="378.3" y2="231.4" stroke="#192538" stroke-width="1.2"/>
+  <line x1="378.3" y1="231.4" x2="387.0" y2="255.7" stroke="#192538" stroke-width="1.2"/>
+  <line x1="387.0" y1="255.7" x2="376.5" y2="287.1" stroke="#192538" stroke-width="1.2"/>
+  <line x1="520" y1="220" x2="488.2" y2="192.4" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="520" y1="220" x2="530.6" y2="197.8" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="520" y1="220" x2="555.2" y2="208.0" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="520" y1="220" x2="539.6" y2="236.9" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="520" y1="220" x2="504.0" y2="251.2" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="520" y1="220" x2="481.5" y2="229.2" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="530.6" y1="197.8" x2="555.2" y2="208.0" stroke="#192538" stroke-width="1.2"/>
+  <line x1="555.2" y1="208.0" x2="539.6" y2="236.9" stroke="#192538" stroke-width="1.2"/>
+  <line x1="539.6" y1="236.9" x2="504.0" y2="251.2" stroke="#192538" stroke-width="1.2"/>
+  <line x1="504.0" y1="251.2" x2="481.5" y2="229.2" stroke="#192538" stroke-width="1.2"/>
+  <line x1="481.5" y1="229.2" x2="488.2" y2="192.4" stroke="#192538" stroke-width="1.2"/>
+  <line x1="690" y1="250" x2="686.9" y2="200.1" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="690" y1="250" x2="710.5" y2="220.3" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="690" y1="250" x2="737.1" y2="251.3" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="690" y1="250" x2="709.5" y2="274.1" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="690" y1="250" x2="679.3" y2="284.9" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="690" y1="250" x2="660.8" y2="263.9" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="690" y1="250" x2="661.9" y2="225.8" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="710.5" y1="220.3" x2="737.1" y2="251.3" stroke="#192538" stroke-width="1.2"/>
+  <line x1="737.1" y1="251.3" x2="709.5" y2="274.1" stroke="#192538" stroke-width="1.2"/>
+  <line x1="880" y1="240" x2="896.3" y2="209.2" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="880" y1="240" x2="913.0" y2="239.4" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="880" y1="240" x2="898.5" y2="266.8" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="880" y1="240" x2="858.2" y2="260.6" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="880" y1="240" x2="846.5" y2="232.9" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="880" y1="240" x2="860.0" y2="199.4" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="913.0" y1="239.4" x2="898.5" y2="266.8" stroke="#192538" stroke-width="1.2"/>
+  <line x1="898.5" y1="266.8" x2="858.2" y2="260.6" stroke="#192538" stroke-width="1.2"/>
+  <line x1="858.2" y1="260.6" x2="846.5" y2="232.9" stroke="#192538" stroke-width="1.2"/>
+  <line x1="846.5" y1="232.9" x2="860.0" y2="199.4" stroke="#192538" stroke-width="1.2"/>
+  <line x1="1000" y1="310" x2="969.4" y2="292.7" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="1000" y1="310" x2="1000.2" y2="278.0" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="1000" y1="310" x2="1036.8" y2="305.2" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="1000" y1="310" x2="1021.5" y2="342.7" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="1000" y1="310" x2="985.3" y2="329.5" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="969.4" y1="292.7" x2="1000.2" y2="278.0" stroke="#192538" stroke-width="1.2"/>
+  <line x1="1000.2" y1="278.0" x2="1036.8" y2="305.2" stroke="#192538" stroke-width="1.2"/>
+  <line x1="1036.8" y1="305.2" x2="1021.5" y2="342.7" stroke="#192538" stroke-width="1.2"/>
+  <line x1="1021.5" y1="342.7" x2="985.3" y2="329.5" stroke="#192538" stroke-width="1.2"/>
+  <line x1="110" y1="580" x2="109.5" y2="614.4" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="110" y1="580" x2="81.8" y2="598.4" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="110" y1="580" x2="74.5" y2="560.2" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="110" y1="580" x2="104.9" y2="544.0" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="110" y1="580" x2="133.8" y2="561.9" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="110" y1="580" x2="133.6" y2="595.1" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="109.5" y1="614.4" x2="81.8" y2="598.4" stroke="#192538" stroke-width="1.2"/>
+  <line x1="74.5" y1="560.2" x2="104.9" y2="544.0" stroke="#192538" stroke-width="1.2"/>
+  <line x1="104.9" y1="544.0" x2="133.8" y2="561.9" stroke="#192538" stroke-width="1.2"/>
+  <line x1="360" y1="560" x2="389.5" y2="570.6" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="360" y1="560" x2="361.8" y2="605.5" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="360" y1="560" x2="334.9" y2="582.6" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="360" y1="560" x2="315.9" y2="565.6" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="360" y1="560" x2="338.4" y2="527.1" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="360" y1="560" x2="376.8" y2="523.3" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="360" y1="560" x2="395.5" y2="533.9" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="389.5" y1="570.6" x2="361.8" y2="605.5" stroke="#192538" stroke-width="1.2"/>
+  <line x1="361.8" y1="605.5" x2="334.9" y2="582.6" stroke="#192538" stroke-width="1.2"/>
+  <line x1="315.9" y1="565.6" x2="338.4" y2="527.1" stroke="#192538" stroke-width="1.2"/>
+  <line x1="338.4" y1="527.1" x2="376.8" y2="523.3" stroke="#192538" stroke-width="1.2"/>
+  <line x1="376.8" y1="523.3" x2="395.5" y2="533.9" stroke="#192538" stroke-width="1.2"/>
+  <line x1="395.5" y1="533.9" x2="389.5" y2="570.6" stroke="#192538" stroke-width="1.2"/>
+  <line x1="540" y1="530" x2="532.7" y2="569.3" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="540" y1="530" x2="506.5" y2="548.3" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="540" y1="530" x2="510.6" y2="511.2" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="540" y1="530" x2="552.8" y2="489.1" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="540" y1="530" x2="568.6" y2="512.6" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="540" y1="530" x2="560.4" y2="543.2" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="506.5" y1="548.3" x2="510.6" y2="511.2" stroke="#192538" stroke-width="1.2"/>
+  <line x1="510.6" y1="511.2" x2="552.8" y2="489.1" stroke="#192538" stroke-width="1.2"/>
+  <line x1="568.6" y1="512.6" x2="560.4" y2="543.2" stroke="#192538" stroke-width="1.2"/>
+  <line x1="560.4" y1="543.2" x2="532.7" y2="569.3" stroke="#192538" stroke-width="1.2"/>
+  <line x1="720" y1="520" x2="767.3" y2="514.8" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="720" y1="520" x2="737.2" y2="555.5" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="720" y1="520" x2="703.6" y2="556.9" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="720" y1="520" x2="694.6" y2="534.9" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="720" y1="520" x2="676.4" y2="499.9" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="720" y1="520" x2="717.9" y2="473.0" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="720" y1="520" x2="744.5" y2="500.3" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="767.3" y1="514.8" x2="737.2" y2="555.5" stroke="#192538" stroke-width="1.2"/>
+  <line x1="737.2" y1="555.5" x2="703.6" y2="556.9" stroke="#192538" stroke-width="1.2"/>
+  <line x1="676.4" y1="499.9" x2="717.9" y2="473.0" stroke="#192538" stroke-width="1.2"/>
+  <line x1="717.9" y1="473.0" x2="744.5" y2="500.3" stroke="#192538" stroke-width="1.2"/>
+  <line x1="744.5" y1="500.3" x2="767.3" y2="514.8" stroke="#192538" stroke-width="1.2"/>
+  <line x1="900" y1="480" x2="944.7" y2="466.4" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="900" y1="480" x2="933.2" y2="509.8" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="900" y1="480" x2="904.4" y2="521.1" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="900" y1="480" x2="860.1" y2="502.2" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="900" y1="480" x2="867.0" y2="450.6" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="900" y1="480" x2="906.3" y2="449.9" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="933.2" y1="509.8" x2="904.4" y2="521.1" stroke="#192538" stroke-width="1.2"/>
+  <line x1="867.0" y1="450.6" x2="906.3" y2="449.9" stroke="#192538" stroke-width="1.2"/>
+  <line x1="990" y1="560" x2="955.9" y2="571.6" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="990" y1="560" x2="976.7" y2="543.3" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="990" y1="560" x2="1004.7" y2="537.2" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="990" y1="560" x2="1024.0" y2="579.7" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="990" y1="560" x2="990.8" y2="593.1" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="955.9" y1="571.6" x2="976.7" y2="543.3" stroke="#192538" stroke-width="1.2"/>
+  <line x1="1004.7" y1="537.2" x2="1024.0" y2="579.7" stroke="#192538" stroke-width="1.2"/>
+  <line x1="990.8" y1="593.1" x2="955.9" y2="571.6" stroke="#192538" stroke-width="1.2"/>
+  <line x1="440" y1="410" x2="479.2" y2="397.2" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="440" y1="410" x2="457.4" y2="426.8" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="440" y1="410" x2="428.8" y2="444.8" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="440" y1="410" x2="407.0" y2="418.8" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="440" y1="410" x2="420.8" y2="387.4" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="440" y1="410" x2="449.8" y2="384.7" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="479.2" y1="397.2" x2="457.4" y2="426.8" stroke="#192538" stroke-width="1.2"/>
+  <line x1="457.4" y1="426.8" x2="428.8" y2="444.8" stroke="#192538" stroke-width="1.2"/>
+  <line x1="407.0" y1="418.8" x2="420.8" y2="387.4" stroke="#192538" stroke-width="1.2"/>
+  <line x1="420.8" y1="387.4" x2="449.8" y2="384.7" stroke="#192538" stroke-width="1.2"/>
+  <line x1="620" y1="390" x2="607.1" y2="369.1" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="620" y1="390" x2="637.3" y2="365.5" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="620" y1="390" x2="660.9" y2="388.0" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="620" y1="390" x2="631.7" y2="417.0" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="620" y1="390" x2="605.6" y2="418.2" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="620" y1="390" x2="590.7" y2="390.4" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="607.1" y1="369.1" x2="637.3" y2="365.5" stroke="#192538" stroke-width="1.2"/>
+  <line x1="637.3" y1="365.5" x2="660.9" y2="388.0" stroke="#192538" stroke-width="1.2"/>
+  <line x1="631.7" y1="417.0" x2="605.6" y2="418.2" stroke="#192538" stroke-width="1.2"/>
+  <line x1="590.7" y1="390.4" x2="607.1" y2="369.1" stroke="#192538" stroke-width="1.2"/>
+  <line x1="810" y1="390" x2="802.3" y2="411.8" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="810" y1="390" x2="779.2" y2="399.1" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="810" y1="390" x2="786.4" y2="361.7" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="810" y1="390" x2="819.8" y2="359.1" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="810" y1="390" x2="841.4" y2="379.7" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="810" y1="390" x2="831.4" y2="423.6" stroke="#1c2a3e" stroke-width="1.4"/>
+  <line x1="802.3" y1="411.8" x2="779.2" y2="399.1" stroke="#192538" stroke-width="1.2"/>
+  <line x1="779.2" y1="399.1" x2="786.4" y2="361.7" stroke="#192538" stroke-width="1.2"/>
+  <line x1="786.4" y1="361.7" x2="819.8" y2="359.1" stroke="#192538" stroke-width="1.2"/>
+  <line x1="819.8" y1="359.1" x2="841.4" y2="379.7" stroke="#192538" stroke-width="1.2"/>
+  <line x1="841.4" y1="379.7" x2="831.4" y2="423.6" stroke="#192538" stroke-width="1.2"/>
+  <line x1="110" y1="180" x2="240" y2="130" stroke="#152031" stroke-width="1.2"/>
+  <line x1="240" y1="130" x2="400" y2="100" stroke="#152031" stroke-width="1.2"/>
+  <line x1="400" y1="100" x2="580" y2="95" stroke="#152031" stroke-width="1.2"/>
+  <line x1="580" y1="95" x2="770" y2="95" stroke="#152031" stroke-width="1.2"/>
+  <line x1="770" y1="95" x2="960" y2="120" stroke="#152031" stroke-width="1.2"/>
+  <line x1="350" y1="260" x2="520" y2="220" stroke="#152031" stroke-width="1.2"/>
+  <line x1="520" y1="220" x2="690" y2="250" stroke="#152031" stroke-width="1.2"/>
+  <line x1="690" y1="250" x2="880" y2="240" stroke="#152031" stroke-width="1.2"/>
+  <line x1="880" y1="240" x2="1000" y2="310" stroke="#152031" stroke-width="1.2"/>
+  <line x1="360" y1="560" x2="540" y2="530" stroke="#152031" stroke-width="1.2"/>
+  <line x1="540" y1="530" x2="720" y2="520" stroke="#152031" stroke-width="1.2"/>
+  <line x1="720" y1="520" x2="900" y2="480" stroke="#152031" stroke-width="1.2"/>
+  <line x1="900" y1="480" x2="990" y2="560" stroke="#152031" stroke-width="1.2"/>
+  <line x1="440" y1="410" x2="620" y2="390" stroke="#152031" stroke-width="1.2"/>
+  <line x1="620" y1="390" x2="810" y2="390" stroke="#152031" stroke-width="1.2"/>
+  <circle cx="87.7" cy="161.7" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="119.2" cy="142.6" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="151.6" cy="175.8" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="134.2" cy="200.9" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="105.5" cy="207.3" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="86.7" cy="184.0" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="110" cy="180" r="7.5" fill="#0f1826" stroke="#3c5478" stroke-width="1.8"/>
+  <circle cx="282.6" cy="137.0" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="259.3" cy="153.1" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="225.1" cy="161.1" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="215.8" cy="145.5" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="206.9" cy="106.0" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="237.3" cy="86.2" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="273.1" cy="92.9" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="240" cy="130" r="7.5" fill="#0f1826" stroke="#3c5478" stroke-width="1.8"/>
+  <circle cx="430.1" cy="105.4" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="411.5" cy="127.0" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="381.6" cy="124.1" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="369.6" cy="89.2" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="391.8" cy="72.4" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="429.5" cy="66.3" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="400" cy="100" r="7.5" fill="#0f1826" stroke="#3c5478" stroke-width="1.8"/>
+  <circle cx="621.4" cy="94.6" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="610.0" cy="133.2" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="571.2" cy="127.0" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="553.0" cy="117.8" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="548.6" cy="85.6" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="574.4" cy="45.9" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="602.3" cy="57.2" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="580" cy="95" r="7.5" fill="#0f1826" stroke="#3c5478" stroke-width="1.8"/>
+  <circle cx="745.7" cy="74.9" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="765.4" cy="51.2" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="791.8" cy="82.7" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="793.9" cy="103.7" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="767.7" cy="134.7" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="749.1" cy="107.7" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="770" cy="95" r="7.5" fill="#0f1826" stroke="#3c5478" stroke-width="1.8"/>
+  <circle cx="955.9" cy="83.4" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="987.3" cy="91.9" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="993.9" cy="126.3" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="969.3" cy="165.3" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="934.0" cy="136.2" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="932.9" cy="110.4" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="960" cy="120" r="7.5" fill="#0f1826" stroke="#3c5478" stroke-width="1.8"/>
+  <circle cx="123.5" cy="282.6" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="140.0" cy="310.8" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="139.3" cy="331.4" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="110.2" cy="358.3" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="93.2" cy="328.6" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="84.0" cy="303.7" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="120" cy="320" r="7.5" fill="#0f1826" stroke="#3c5478" stroke-width="1.8"/>
+  <circle cx="376.5" cy="287.1" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="348.2" cy="305.3" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="324.6" cy="276.3" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="310.8" cy="244.6" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="336.3" cy="230.6" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="378.3" cy="231.4" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="387.0" cy="255.7" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="350" cy="260" r="7.5" fill="#0f1826" stroke="#3c5478" stroke-width="1.8"/>
+  <circle cx="488.2" cy="192.4" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="530.6" cy="197.8" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="555.2" cy="208.0" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="539.6" cy="236.9" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="504.0" cy="251.2" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="481.5" cy="229.2" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="520" cy="220" r="7.5" fill="#0f1826" stroke="#3c5478" stroke-width="1.8"/>
+  <circle cx="686.9" cy="200.1" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="710.5" cy="220.3" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="737.1" cy="251.3" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="709.5" cy="274.1" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="679.3" cy="284.9" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="660.8" cy="263.9" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="661.9" cy="225.8" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="690" cy="250" r="7.5" fill="#0f1826" stroke="#3c5478" stroke-width="1.8"/>
+  <circle cx="896.3" cy="209.2" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="913.0" cy="239.4" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="898.5" cy="266.8" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="858.2" cy="260.6" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="846.5" cy="232.9" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="860.0" cy="199.4" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="880" cy="240" r="7.5" fill="#0f1826" stroke="#3c5478" stroke-width="1.8"/>
+  <circle cx="969.4" cy="292.7" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="1000.2" cy="278.0" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="1036.8" cy="305.2" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="1021.5" cy="342.7" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="985.3" cy="329.5" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="1000" cy="310" r="7.5" fill="#0f1826" stroke="#3c5478" stroke-width="1.8"/>
+  <circle cx="109.5" cy="614.4" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="81.8" cy="598.4" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="74.5" cy="560.2" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="104.9" cy="544.0" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="133.8" cy="561.9" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="133.6" cy="595.1" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="110" cy="580" r="7.5" fill="#0f1826" stroke="#3c5478" stroke-width="1.8"/>
+  <circle cx="389.5" cy="570.6" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="361.8" cy="605.5" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="334.9" cy="582.6" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="315.9" cy="565.6" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="338.4" cy="527.1" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="376.8" cy="523.3" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="395.5" cy="533.9" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="360" cy="560" r="7.5" fill="#0f1826" stroke="#3c5478" stroke-width="1.8"/>
+  <circle cx="532.7" cy="569.3" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="506.5" cy="548.3" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="510.6" cy="511.2" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="552.8" cy="489.1" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="568.6" cy="512.6" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="560.4" cy="543.2" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="540" cy="530" r="7.5" fill="#0f1826" stroke="#3c5478" stroke-width="1.8"/>
+  <circle cx="767.3" cy="514.8" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="737.2" cy="555.5" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="703.6" cy="556.9" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="694.6" cy="534.9" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="676.4" cy="499.9" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="717.9" cy="473.0" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="744.5" cy="500.3" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="720" cy="520" r="7.5" fill="#0f1826" stroke="#3c5478" stroke-width="1.8"/>
+  <circle cx="944.7" cy="466.4" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="933.2" cy="509.8" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="904.4" cy="521.1" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="860.1" cy="502.2" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="867.0" cy="450.6" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="906.3" cy="449.9" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="900" cy="480" r="7.5" fill="#0f1826" stroke="#3c5478" stroke-width="1.8"/>
+  <circle cx="955.9" cy="571.6" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="976.7" cy="543.3" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="1004.7" cy="537.2" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="1024.0" cy="579.7" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="990.8" cy="593.1" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="990" cy="560" r="7.5" fill="#0f1826" stroke="#3c5478" stroke-width="1.8"/>
+  <circle cx="479.2" cy="397.2" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="457.4" cy="426.8" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="428.8" cy="444.8" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="407.0" cy="418.8" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="420.8" cy="387.4" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="449.8" cy="384.7" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="440" cy="410" r="7.5" fill="#0f1826" stroke="#3c5478" stroke-width="1.8"/>
+  <circle cx="607.1" cy="369.1" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="637.3" cy="365.5" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="660.9" cy="388.0" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="631.7" cy="417.0" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="605.6" cy="418.2" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="590.7" cy="390.4" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="620" cy="390" r="7.5" fill="#0f1826" stroke="#3c5478" stroke-width="1.8"/>
+  <circle cx="802.3" cy="411.8" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="779.2" cy="399.1" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="786.4" cy="361.7" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="819.8" cy="359.1" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="841.4" cy="379.7" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="831.4" cy="423.6" r="3.4" fill="#0d1522" stroke="#2f4463" stroke-width="1.3"/>
+  <circle cx="810" cy="390" r="7.5" fill="#0f1826" stroke="#3c5478" stroke-width="1.8"/>
+ </g>
+ <circle cx="610" cy="345" r="74" fill="rgba(56,189,248,0.06)" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4"/>
+ <g id="alloc-edges" filter="url(#glow)">
+  <line x1="210" y1="475" x2="255" y2="440" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="255" y1="440" x2="295" y2="405" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="295" y1="405" x2="335" y2="370" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="335" y1="370" x2="305" y2="330" stroke="#38bdf8" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="305" y1="330" x2="345" y2="305" stroke="#38bdf8" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="210" y1="475" x2="270" y2="470" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="270" y1="470" x2="325" y2="455" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="325" y1="455" x2="385" y2="435" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="385" y1="435" x2="425" y2="465" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="425" y1="465" x2="465" y2="435" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="335" y1="370" x2="420" y2="365" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="385" y1="435" x2="420" y2="365" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="420" y1="365" x2="470" y2="325" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="470" y1="325" x2="520" y2="290" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="520" y1="290" x2="500" y2="240" stroke="#38bdf8" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="500" y1="240" x2="545" y2="220" stroke="#38bdf8" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="545" y1="220" x2="585" y2="245" stroke="#38bdf8" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="520" y1="290" x2="610" y2="345" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="470" y1="325" x2="575" y2="405" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="575" y1="405" x2="635" y2="425" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="635" y1="425" x2="700" y2="410" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="700" y1="410" x2="735" y2="445" stroke="#38bdf8" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="735" y1="445" x2="775" y2="415" stroke="#38bdf8" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="520" y1="290" x2="655" y2="275" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="655" y1="275" x2="720" y2="250" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="720" y1="250" x2="785" y2="235" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="785" y1="235" x2="760" y2="185" stroke="#f87171" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="785" y1="235" x2="825" y2="195" stroke="#4ade80" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="785" y1="235" x2="835" y2="275" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="835" y1="275" x2="885" y2="240" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="885" y1="240" x2="940" y2="190" stroke="#c084fc" stroke-width="3.4" stroke-linecap="round"/>
+ </g>
+ <circle cx="255" cy="440" r="6.5" fill="#13263d" stroke="#fbbf24" stroke-width="2.4"/>
+ <circle cx="295" cy="405" r="6.5" fill="#13263d" stroke="#fbbf24" stroke-width="2.4"/>
+ <circle cx="305" cy="330" r="6.5" fill="#13263d" stroke="#fbbf24" stroke-width="2.4"/>
+ <circle cx="270" cy="470" r="6.5" fill="#13263d" stroke="#fbbf24" stroke-width="2.4"/>
+ <circle cx="325" cy="455" r="6.5" fill="#13263d" stroke="#fbbf24" stroke-width="2.4"/>
+ <circle cx="425" cy="465" r="6.5" fill="#13263d" stroke="#fbbf24" stroke-width="2.4"/>
+ <circle cx="420" cy="365" r="6.5" fill="#13263d" stroke="#fbbf24" stroke-width="2.4"/>
+ <circle cx="470" cy="325" r="6.5" fill="#13263d" stroke="#fbbf24" stroke-width="2.4"/>
+ <circle cx="500" cy="240" r="6.5" fill="#13263d" stroke="#fbbf24" stroke-width="2.4"/>
+ <circle cx="545" cy="220" r="6.5" fill="#13263d" stroke="#fbbf24" stroke-width="2.4"/>
+ <circle cx="575" cy="405" r="6.5" fill="#13263d" stroke="#fbbf24" stroke-width="2.4"/>
+ <circle cx="635" cy="425" r="6.5" fill="#13263d" stroke="#fbbf24" stroke-width="2.4"/>
+ <circle cx="735" cy="445" r="6.5" fill="#13263d" stroke="#fbbf24" stroke-width="2.4"/>
+ <circle cx="655" cy="275" r="6.5" fill="#13263d" stroke="#fbbf24" stroke-width="2.4"/>
+ <circle cx="720" cy="250" r="6.5" fill="#13263d" stroke="#fbbf24" stroke-width="2.4"/>
+ <circle cx="835" cy="275" r="6.5" fill="#13263d" stroke="#fbbf24" stroke-width="2.4"/>
+ <circle cx="885" cy="240" r="6.5" fill="#13263d" stroke="#fbbf24" stroke-width="2.4"/>
+ <g class="pnode" transform="translate(335,370)">
+  <circle r="15" fill="#101d2e" stroke="#38bdf8" stroke-width="3"/>
+  <circle r="10" fill="#38bdf8" opacity="0.25"/>
+  <circle r="5.5" fill="#38bdf8"/>
+ </g>
+ <g class="pnode" transform="translate(345,305)">
+  <circle r="15" fill="#101d2e" stroke="#38bdf8" stroke-width="3"/>
+  <circle r="10" fill="#38bdf8" opacity="0.25"/>
+  <circle r="5.5" fill="#38bdf8"/>
+ </g>
+ <g class="pnode" transform="translate(385,435)">
+  <circle r="15" fill="#101d2e" stroke="#fbbf24" stroke-width="3"/>
+  <circle r="10" fill="#fbbf24" opacity="0.25"/>
+  <circle r="5.5" fill="#fbbf24"/>
+ </g>
+ <g class="pnode" transform="translate(465,435)">
+  <circle r="15" fill="#101d2e" stroke="#fbbf24" stroke-width="3"/>
+  <circle r="10" fill="#fbbf24" opacity="0.25"/>
+  <circle r="5.5" fill="#fbbf24"/>
+ </g>
+ <g class="pnode" transform="translate(520,290)">
+  <circle r="15" fill="#101d2e" stroke="#fbbf24" stroke-width="3"/>
+  <circle r="10" fill="#fbbf24" opacity="0.25"/>
+  <circle r="5.5" fill="#fbbf24"/>
+ </g>
+ <g class="pnode" transform="translate(585,245)">
+  <circle r="15" fill="#101d2e" stroke="#38bdf8" stroke-width="3"/>
+  <circle r="10" fill="#38bdf8" opacity="0.25"/>
+  <circle r="5.5" fill="#38bdf8"/>
+ </g>
+ <g class="pnode" transform="translate(700,410)">
+  <circle r="15" fill="#101d2e" stroke="#fbbf24" stroke-width="3"/>
+  <circle r="10" fill="#fbbf24" opacity="0.25"/>
+  <circle r="5.5" fill="#fbbf24"/>
+ </g>
+ <g class="pnode" transform="translate(775,415)">
+  <circle r="15" fill="#101d2e" stroke="#38bdf8" stroke-width="3"/>
+  <circle r="10" fill="#38bdf8" opacity="0.25"/>
+  <circle r="5.5" fill="#38bdf8"/>
+ </g>
+ <g class="pnode" transform="translate(785,235)">
+  <circle r="15" fill="#101d2e" stroke="#fbbf24" stroke-width="3"/>
+  <circle r="10" fill="#fbbf24" opacity="0.25"/>
+  <circle r="5.5" fill="#fbbf24"/>
+ </g>
+ <g class="pnode" transform="translate(760,185)">
+  <circle r="15" fill="#101d2e" stroke="#f87171" stroke-width="3"/>
+  <circle r="10" fill="#f87171" opacity="0.25"/>
+  <circle r="5.5" fill="#f87171"/>
+ </g>
+ <g class="pnode" transform="translate(825,195)">
+  <circle r="15" fill="#101d2e" stroke="#4ade80" stroke-width="3"/>
+  <circle r="10" fill="#4ade80" opacity="0.25"/>
+  <circle r="5.5" fill="#4ade80"/>
+ </g>
+ <g transform="translate(610,345)">
+  <polygon points="0,-15 15,0 0,15 -15,0" fill="#0d1b2a" stroke="#38bdf8" stroke-width="3"/>
+  <polygon points="0,-7 7,0 0,7 -7,0" fill="#38bdf8"/>
+ </g>
+ <g transform="translate(940,190)">
+  <circle r="30" fill="url(#cyanGlow)" opacity="0.4"/>
+  <polygon points="0,-24 17,-17 24,0 17,17 0,24 -17,17 -24,0 -17,-17" fill="#1a1230" stroke="#c084fc" stroke-width="3.2"/>
+  <circle r="9" fill="#c084fc"/>
+ </g>
+ <g transform="translate(210,475)">
+  <circle r="48" fill="url(#goldGlow)" opacity="0.28"/>
+  <circle r="38" fill="#0d1829" stroke="#fbbf24" stroke-width="3.5"/>
+  <circle r="31" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <path d="M0 -18 L12 6 L0 2 L-12 6 Z" fill="#7dd3fc"/>
+  <circle cx="0" cy="-21" r="4" fill="#fbbf24"/>
+  <text y="19" text-anchor="middle" fill="#fff" font-family="Do Hyeon,sans-serif" font-size="14">몽크 시작</text>
+ </g>
+ <g transform="translate(335,398)">
+  <rect x="-63.6" y="-11" width="127.2" height="21" rx="6" fill="rgba(7,12,20,0.88)" stroke="#7dd3fc" stroke-width="1" opacity="0.95"/>
+  <text y="3.5" text-anchor="middle" fill="#7dd3fc" font-family="Noto Sans KR,sans-serif" font-size="11.5" font-weight="700">① 회피 + 에너지 보호막</text>
+ </g>
+ <g transform="translate(385,492)">
+  <rect x="-55.8" y="-11" width="111.6" height="21" rx="6" fill="rgba(7,12,20,0.88)" stroke="#fcd34d" stroke-width="1" opacity="0.95"/>
+  <text y="3.5" text-anchor="middle" fill="#fcd34d" font-family="Noto Sans KR,sans-serif" font-size="11.5" font-weight="700">① 원소 · 공격 피해</text>
+ </g>
+ <g transform="translate(520,318)">
+  <rect x="-59.7" y="-11" width="119.4" height="21" rx="6" fill="rgba(7,12,20,0.88)" stroke="#fcd34d" stroke-width="1" opacity="0.95"/>
+  <text y="3.5" text-anchor="middle" fill="#fcd34d" font-family="Noto Sans KR,sans-serif" font-size="11.5" font-weight="700">② 투사체 · 변신 피해</text>
+ </g>
+ <g transform="translate(585,200)">
+  <rect x="-118.2" y="-11" width="236.4" height="21" rx="6" fill="rgba(7,12,20,0.88)" stroke="#7dd3fc" stroke-width="1" opacity="0.95"/>
+  <text y="3.5" text-anchor="middle" fill="#7dd3fc" font-family="Noto Sans KR,sans-serif" font-size="11.5" font-weight="700">갈래 사격 (투사체 분열)</text>
+ </g>
+ <g transform="translate(610,373)">
+  <rect x="-106.5" y="-11" width="213.0" height="21" rx="6" fill="rgba(7,12,20,0.88)" stroke="#7dd3fc" stroke-width="1" opacity="0.95"/>
+  <text y="3.5" text-anchor="middle" fill="#7dd3fc" font-family="Noto Sans KR,sans-serif" font-size="11.5" font-weight="700">반경 주얼 (우물의 심장)</text>
+ </g>
+ <g transform="translate(710,472)">
+  <rect x="-67.5" y="-11" width="135.0" height="21" rx="6" fill="rgba(7,12,20,0.88)" stroke="#fcd34d" stroke-width="1" opacity="0.95"/>
+  <text y="3.5" text-anchor="middle" fill="#fcd34d" font-family="Noto Sans KR,sans-serif" font-size="11.5" font-weight="700">③ 쿨감 · 권능 충전 효율</text>
+ </g>
+ <g transform="translate(785,265)">
+  <rect x="-94.8" y="-11" width="189.6" height="21" rx="6" fill="rgba(7,12,20,0.88)" stroke="#fcd34d" stroke-width="1" opacity="0.95"/>
+  <text y="3.5" text-anchor="middle" fill="#fcd34d" font-family="Noto Sans KR,sans-serif" font-size="11.5" font-weight="700">④ 치명타 피해 (1.0: 치확은 장비)</text>
+ </g>
+ <g transform="translate(755,162)">
+  <rect x="-44.1" y="-11" width="88.2" height="21" rx="6" fill="rgba(7,12,20,0.88)" stroke="#fca5a5" stroke-width="1" opacity="0.95"/>
+  <text y="3.5" text-anchor="middle" fill="#fca5a5" font-family="Noto Sans KR,sans-serif" font-size="11.5" font-weight="700">세트1(창 공속)</text>
+ </g>
+ <g transform="translate(865,175)">
+  <rect x="-44.1" y="-11" width="88.2" height="21" rx="6" fill="rgba(7,12,20,0.88)" stroke="#86efac" stroke-width="1" opacity="0.95"/>
+  <text y="3.5" text-anchor="middle" fill="#86efac" font-family="Noto Sans KR,sans-serif" font-size="11.5" font-weight="700">세트2(부적 딜)</text>
+ </g>
+ <g transform="translate(940,232)">
+  <rect x="-67.5" y="-11" width="135.0" height="21" rx="6" fill="rgba(7,12,20,0.88)" stroke="#d8b4fe" stroke-width="1" opacity="0.95"/>
+  <text y="3.5" text-anchor="middle" fill="#d8b4fe" font-family="Noto Sans KR,sans-serif" font-size="11.5" font-weight="700">극후반 카오스 면역</text>
+ </g>
+ <text x="550" y="642" text-anchor="middle" fill="#7c92ad" font-size="12">패스 오브 엑자일 2 1.0 마샬 아티스트 기름 포화 패시브 트리 주요 경로 · 클릭하면 크게 확대됩니다</text>
+</svg>
+      </div>
+      <figcaption>위 스킬트리를 클릭하면 크게 확대됩니다. 화면을 클릭하거나 닫기 키를 누르면 닫힙니다.</figcaption>
+      <ul class="lg">
+       <li><i style="background:#fbbf24"></i>주력 성장 경로 (원소·투사체·쿨감)</li>
+       <li><i style="background:#38bdf8"></i>핵심 분기 (회피/보호막·갈래·주얼 반경)</li>
+       <li><i style="background:#c084fc"></i>극후반 핵심 노드 (카오스 면역)</li>
+       <li><i style="background:#f87171"></i>무기 세트 1 (창 이동기) / <i style="background:#4ade80;margin-left:4px"></i>세트 2 (부적 딜)</li>
+      </ul>
+     </figure>
+    </div>
+   </details>
+
+   <details class="blk" id="tr-prio" open>
+    <summary><h3>노드 투자 우선순위 &amp; 방어 전환</h3><span class="tag">우선순위</span></summary>
+    <div class="body">
+     <table class="stack">
+      <thead><tr><th>우선순위</th><th>노드 종류</th><th>왜 챙기나요?</th></tr></thead>
+      <tbody>
+       <tr><td><span class="pr p1">1순위</span></td><td><b>회피 + 에너지 보호막</b></td><td>혼의 춤과 합쳐져 맞아도 보호막이 바로 차오릅니다.</td></tr>
+       <tr><td><span class="pr p1">1순위</span></td><td><b>원소 · 공격 · 투사체 피해</b></td><td>기름 포화의 기본 화력을 끌어올립니다.</td></tr>
+       <tr><td><span class="pr p2">2순위</span></td><td><b>재사용 대기시간 회복 · 권능 충전</b></td><td>공허의 집중 종 생성 속도와 1.5초 채널링 지속력을 높입니다.</td></tr>
+       <tr><td><span class="pr p2">2순위</span></td><td><b>치명타 피해 보너스</b></td><td>1.0에서는 기본 치명타 확률을 무기·장갑에서 챙기고, 트리에서는 배율 중심으로 보강합니다.</td></tr>
+       <tr><td><span class="pr p3">엔드게임</span></td><td><b>카오스 면역</b></td><td>에너지 보호막이 충분히 높아진 후반에 찍으면 카오스 피해를 완전히 무시합니다.</td></tr>
+      </tbody>
+     </table>
+    </div>
+   </details>
+  </div>
+ </section>
+
+ <!-- TAB 4: 장비 -->
+ <section class="panel" id="ge" hidden>
+  <aside class="toc" aria-label="장비 목차"></aside>
+  <div>
+   <h2 class="ptitle">장비</h2>
+   <p class="lead">필수 유니크가 없어 진입 장벽이 낮습니다. 핵심은 <b>가시투성이 부적(원소 피해)</b>과 <b>돌주먹의 도용 장갑</b>입니다.</p>
+
+   <details class="blk gold" id="ge-glove" open>
+    <summary><h3>핵심 포인트: 돌주먹의 도 장갑 변환 공식</h3><span class="tag">1.0 치트시트</span></summary>
+    <div class="body">
+     <p class="kid">마샬 아티스트의 <b>돌주먹의 도</b> 전직을 찍으면 내 <b>장갑에 붙은 옵션이 마법처럼 더 센 능력으로 변신</b>해요! 그래서 장갑 고르기가 제일 중요합니다.</p>
+     <table class="stack">
+      <thead><tr><th>장갑에 원래 붙은 옵션</th><th>변환 후 효과 (돌주먹의 도)</th><th>중요도</th></tr></thead>
+      <tbody>
+       <tr><td><b>치명타 피해 보너스</b></td><td><span class="imp">기본 치명타 확률</span></td><td><span class="pr p1">최우선</span></td></tr>
+       <tr><td><b>공격 속도</b></td><td><span class="k">명중 시 맹공</span></td><td><span class="pr p1">매우 높음</span></td></tr>
+       <tr><td><b>치명타 시 비전 쇄도</b></td><td><span class="k">치명타 시 권능 충전 획득</span></td><td><span class="pr p2">우수</span></td></tr>
+       <tr><td><b>플랫 피해 (추가 원소 피해)</b></td><td><b>피해의 %를 추가 원소 피해로 획득</b></td><td><span class="pr p1">매우 높음</span></td></tr>
+       <tr><td><b>방어력 (회피 · 에너지 보호막)</b></td><td><b>전역 회피 및 에너지 보호막 증폭</b></td><td><span class="pr p2">생존 핵심</span></td></tr>
+      </tbody>
+     </table>
+     <p class="tip">1.0에서 트리의 치명타 확률이 사라졌기 때문에, <b>치명타 피해 보너스 + 공격 속도 + 근접 스킬 레벨 + 플랫 원소 피해</b>가 붙은 장갑이 종결급 가치를 발휘합니다.</p>
+    </div>
+   </details>
+
+   <details class="blk" id="ge-slots" open>
+    <summary><h3>부위별 장비 &amp; 단계별 무기 원소 피해 기준</h3><span class="tag">파밍 가이드</span></summary>
+    <div class="body">
+     <table class="stack">
+      <thead><tr><th>부위</th><th>추천 베이스 · 목표 옵션</th><th>단계별 팁</th></tr></thead>
+      <tbody>
+       <tr>
+        <td><b>무기 (부적)</b></td>
+        <td><b>가시투성이 부적</b> / 극후반 100% 치확 종결 <b>쐐기풀 부적</b> — 높은 기본 치명타 + 원소 초당 피해(원소 피해) + 스킬 레벨</td>
+        <td>초반 맵핑: <b>원소 피해 300+</b> (5~20엑잘)<br>77레벨+: <b>원소 피해 380+</b> + 스킬 레벨<br>엔드게임: <b>원소 피해 490+</b> + 치확 15%+ &amp; +레벨</td>
+       </tr>
+       <tr>
+        <td><b>장갑</b></td>
+        <td><b>모든 근접 스킬 레벨 +</b>, 공격 시 플랫 원소 피해, 치명타 피해 보너스, 공격 속도</td>
+        <td>돌주먹의 도 전직 후 옵션 가치가 폭증합니다.</td>
+       </tr>
+       <tr>
+        <td><b>목걸이</b></td>
+        <td><b>근접 또는 투사체 스킬 레벨 +</b>, 정신력, 부족한 원소 저항</td>
+        <td>버프(얼음의 전령·혼의 춤·바람의 무희)를 다 켜기 위해 정신력이 중요합니다.</td>
+       </tr>
+       <tr>
+        <td><b>반지</b></td>
+        <td><b>공격 시 플랫 원소 피해 (냉기/번개/화염)</b>, 저항, 능력치(민첩/지능)</td>
+        <td>기름 포화 연사 특성상 플랫 원소 피해 효율이 매우 좋습니다.</td>
+       </tr>
+       <tr>
+        <td><b>방어구</b></td>
+        <td>높은 <b>회피 + 에너지 보호막</b>, <b>원소 저항 75%</b>, 신발 이동 속도</td>
+        <td>혼의 춤과 시너지가 극대화되도록 회피/보호막 하이브리드 또는 순수 보호막를 챙깁니다.</td>
+       </tr>
+      </tbody>
+     </table>
+    </div>
+   </details>
+
+   <details class="blk gold" id="ge-rec" open>
+ <summary><h3>예산 단계별 추천 아이템 쇼핑 리스트</h3><span class="tag">가성비 · 15티어 · 종결</span></summary>
+ <div class="body">
+  <p class="kid">처음부터 비싼 장비를 살 필요 없어요! <b>가성비 단계 → 15티어 단계 → 종결 단계</b> 순서로 하나씩만 바꿔 끼워도 보스한테 잘 안 죽고 시원하게 밀 수 있습니다.</p>
+  <table class="stack">
+   <thead><tr><th>부위</th><th>초반 가성비 (맵핑 입문)</th><th>15티어 안정 주력 (추천)</th><th>엔드게임 종결</th></tr></thead>
+   <tbody>
+    <tr>
+     <td><b>무기 (부적)</b></td>
+     <td><b>가시투성이 부적</b><br>원소 피해 300+ (약 5~20엑잘)</td>
+     <td><b>가시투성이 부적</b><br>원소 피해 380+ · 근접/공격 스킬 레벨</td>
+     <td><b>쐐기풀 부적</b><br>원소 피해 490+ · 치확 15%+ · 스킬 레벨</td>
+    </tr>
+    <tr>
+     <td><b>갑옷</b></td>
+     <td>회피 + 에너지 보호막 + 원소 저항 희귀 갑옷 (1~2엑잘)</td>
+     <td><b>잊혀진 간수</b> (고유 · 70레벨)<br>회피 803~964 · 보호막 245~295 · 튕겨낸 피해 10~15% 반려수 흡수 (+ <code>충성심</code> 보조젬)</td>
+     <td>고급 회피 2천+ / 보호막 600+ 희귀 갑옷 또는 최상급 <b>잊혀진 간수</b></td>
+    </tr>
+    <tr>
+     <td><b>장갑</b></td>
+     <td>회피·보호막 + 공격 속도 + 추가 원소 피해 중 2개 붙은 희귀 장갑</td>
+     <td><b>돌주먹의 도 핵심 장갑</b><br>치명타 피해 보너스 + 공격 속도 + 근접 스킬 레벨 + 추가 원소 피해</td>
+     <td>치명타 피해 + 공격 속도 + 근접 스킬 레벨 + 방어력 최상급 종결 장갑</td>
+    </tr>
+    <tr>
+     <td><b>투구 · 신발</b></td>
+     <td>회피·보호막 + 생명력 + 원소 저항 + 신발 이동 속도 25%+</td>
+     <td>높은 에너지 보호막·회피 + 저항 75% 맞춤 + 신발 이동 속도 30~35%+</td>
+     <td>극대화 에너지 보호막(카오스 면역용) + 신발 이동 속도 35%+ · 튕겨내기</td>
+    </tr>
+    <tr>
+     <td><b>목걸이 · 반지</b></td>
+     <td>목걸이: 정신력 + 저항<br>반지: 추가 원소 피해 + 저항</td>
+     <td>목걸이: 근접/투사체 스킬 +2 · 정신력<br>반지: 공격 시 추가 원소 피해 2줄+</td>
+     <td>목걸이: 스킬 +3 · 에너지 보호막 % · 정신력<br>반지: 최상급 원소 피해 + 희귀도</td>
+    </tr>
+    <tr>
+     <td><b>허리띠 · 호신부</b></td>
+     <td>생명력·저항 희귀 허리띠 + <b>태동하는 희망</b>(12레벨 · 동결 면역 + 보호막 즉시 재충전)</td>
+     <td>저항·생명력·호신부 슬롯 허리띠 + <b>태동하는 희망</b> + 화상 해제 / 기절 호신부 (1.0 최대 6칸)</td>
+     <td><b>헤드헌터</b> 또는 <b>기발함</b> 허리띠 + <b>통과의례</b>(올빼미 혼백 호신부)</td>
+    </tr>
+    <tr>
+     <td><b>주얼 · 룬</b></td>
+     <td>부족한 원소 저항·능력치 채우는 일반 룬과 희귀 주얼</td>
+     <td>치명타 피해·에너지 보호막 % 주얼 + <b>완벽한 철의 룬 / 기초의 룬</b></td>
+     <td><b>시간 상실 사파이어</b>(치확·보호막) + <b>우물의 심장</b> + <b>로미라의 보답</b></td>
+    </tr>
+   </tbody>
+  </table>
+  <p class="tip">15티어까지 가성비로 가장 체감이 큰 업그레이드 순서는 <b>① 380+ 원소 피해 가시투성이 부적 → ② 잊혀진 간수 갑옷(+충성심) → ③ 치명타 피해·공속 장갑 → ④ 태동하는 희망 호신부</b>입니다.</p>
+ </div>
+</details>
+
+<details class="blk" id="ge-uniq" open>
+    <summary><h3>추천 유니크 &amp; 부적</h3><span class="tag">선택 업그레이드</span></summary>
+    <div class="body">
+     <ul class="dot">
+      <li><span class="c">잊혀진 간수 + 충성심 보조젬:</span> 15티어 가성비 생존 끝판왕! 혼백 그릇 소환수가 <b>받는 피해 10% + 튕겨낸 피해 15%</b>를 대신 흡수하고, <code>충성심</code> 보조젬 연결 시 <b>피해 감소 10%를 추가</b>합니다. 저예산에서도 <b>보호막 5~6천 · 회피 75% · 튕겨내기 95%</b>로 보스전 안정성이 극대화됩니다.</li>
+      <li><span class="c">겨울의 손아귀 (0.5 기준 가성비 ~1엑잘):</span> 냉기 피해 전환으로 빙결·얼음의 전령 시너지를 챙길 때 자주 쓰입니다.</li>
+      <li><span class="k">태동하는 희망 &amp; 1.0 부적 6칸:</span> 1.0에서 부적 슬롯이 <b>최대 6칸</b>으로 늘었습니다. <code>태동하는 희망</code>(빙결 면역 + 보호막 재충전)를 중심으로 화상 해제 · 기절 부적을 넉넉히 조합하세요.</li>
+      <li><span class="k">엔드게임 고급 유니크:</span> <code>통과의례</code>, <code>로미라의 보답</code> 등은 충분한 자본이 모인 뒤 업그레이드합니다.</li>
+     </ul>
+    </div>
+   </details>
+  </div>
+ </section>
+
+ <!-- TAB 5: 레벨링 -->
+ <section class="panel" id="lv" hidden>
+  <aside class="toc" aria-label="레벨링 목차"></aside>
+  <div>
+   <h2 class="ptitle">레벨링</h2>
+   <p class="lead">기름 포화는 <b>31레벨(9등급 스킬젬)</b>에 열립니다. 그전까지는 몽크 초반 주력 스킬로 편하게 밀다가 31레벨에 딱 갈아타세요!</p>
+
+   <details class="blk" id="lv-road" open>
+    <summary><h3>레벨별 육성 로드맵 (1레벨 → 엔드게임)</h3><span class="tag">타임라인</span></summary>
+    <div class="body">
+     <p class="kid">31살(31레벨)이 되어야 용 변신 기관총을 배울 수 있어요! 그전에는 얼음·번개 몽크 기술로 쑥쑥 크면 됩니다.</p>
+     <ul class="lvl">
+      <li>
+       <div class="lb">1 ~ 13레벨<br>액트 1</div>
+       <div>
+        <b>초반 몽크 정석 스타트</b>
+        <p><code>얼어붙은 궤적</code> + <code>빙하 폭포</code> 콤보로 적을 얼리고 터뜨리며 빠르게 진행합니다. (취향에 따라 맨손 언암드 <code>돌개바람 + 소용돌이 베기</code> 루트도 가능)</p>
+        <p class="ev">팁: 6레벨 (3등급 젬)에 부적용 이동기 <b>급습</b> 해금 가능</p>
+       </div>
+      </li>
+      <li>
+       <div class="lb">14 ~ 30레벨<br>액트 2 ~ 3</div>
+       <div>
+        <b>폭풍 파도 구간 (전환 준비)</b>
+        <p><code>폭풍 파도</code> + <code>서리의 파도</code> 조합으로 시원하게 액트를 밉니다. 상점에서 원소 피해가 붙은 <b>부적</b>을 미리 눈여겨보세요.</p>
+        <p class="sub">1차 전직에서 <b>공허의 집중 기술</b>을 챙기면 곧바로 종-포식 콤보를 쓸 준비가 끝납니다.</p>
+       </div>
+      </li>
+      <li>
+       <div class="lb">31레벨<br>핵심 전환!</div>
+       <div>
+        <b>기름 포화 해금 — 9등급 젬</b>
+        <p>드디어 <b>공허의 집중 → 포식 → 기름 포화</b> 메인 사이클 완성! <b>폭발 투사체 I</b>을 연결하면 맵핑이 신세계로 바뀝니다.</p>
+        <p class="ev">33레벨에 보조 3등급 <b>포화</b> 연결로 화력 급상승!</p>
+       </div>
+      </li>
+      <li>
+       <div class="lb">액트 4<br>필수 팁</div>
+       <div>
+        <b>확정 상급 쥬얼러 오브 아끼기</b>
+        <p>액트 4에서 확정으로 얻는 상급 쥬얼러 오브는 다른 스킬에 쓰지 말고 반드시 <b>기름 포화 소켓 확장</b>에 투자하세요.</p>
+       </div>
+      </li>
+      <li>
+       <div class="lb">맵핑 진입<br>6레벨5+</div>
+       <div>
+        <b>가시투성이 부적(원소 피해 300+) &amp; 돌주먹의 도 완성</b>
+        <p>원소 저항 75%를 맞추고 원소 피해 300+ 가시투성이 부적과 치명타 피해 보너스 장갑을 맞추면 엔드게임 보스도 녹아내립니다.</p>
+       </div>
+      </li>
+     </ul>
+    </div>
+   </details>
+
+   <details class="blk" id="lv-bonus" open>
+    <summary><h3>캠페인 영구 보너스 추천 선택지 (0.5/1.0 기준)</h3><span class="tag">놓치지 마세요</span></summary>
+    <div class="body">
+     <table class="stack">
+      <thead><tr><th>구간 · 장소</th><th>추천 보상</th><th>이유</th></tr></thead>
+      <tbody>
+       <tr><td><b>액트 2 · 타이탄의 계곡</b></td><td>부적 지속 시간 / +1 부적 슬롯</td><td>빙결·기절 방어 부적 가동률 극대화</td></tr>
+       <tr><td><b>액트 3 · 독액 지하실</b></td><td>기절 한계치 +30%</td><td>채널링 도중 기절로 끊기는 사고 방지</td></tr>
+       <tr><td><b>액트 4 · 죽음의 전당</b></td><td>모든 원소 저항 +5%</td><td>장비 저항 세팅 난이도 완화</td></tr>
+       <tr><td><b>5막 · 오리아스 (1.0 신규)</b></td><td><b>정신력 +40 · 최대 생명력 +5% · 패시브 4포인트</b></td><td>사이드 지역(저수조·역병 지하실·대투기장 등) 필수 클리어!</td></tr>
+       <tr><td><b>6막 · 꿈의 영역 (1.0 신규)</b></td><td><b>패시브 포인트 4개</b> (짐승 처치 후 완료)</td><td>1.0에서 기존 막간 지역이 삭제되고 6막 후 바로 아틀라스 진입</td></tr>
+      </tbody>
+     </table>
+     <p class="note">※ 0.5~1.0 캠페인 보상 기준이며, 내 캐릭터의 부족한 저항/능력치에 따라 유동적으로 조절해도 됩니다.</p>
+    </div>
+   </details>
+  </div>
+ </section>
+
+ <!-- TAB 6: 운영 -->
+ <section class="panel" id="pl" hidden>
+  <aside class="toc" aria-label="운영 목차"></aside>
+  <div>
+   <h2 class="ptitle">운영</h2>
+   <p class="lead">손에 익으면 정말 단순합니다. <b>"쏘기 전에 종 먹고 풀충전!"</b> 이 한 줄만 기억하세요.</p>
+
+   <details class="blk" id="pl-map" open>
+    <summary><h3>일반 맵핑 (잡몹 사냥) 4단계</h3><span class="tag">360° 쾌속</span></summary>
+    <div class="body">
+     <ol class="steps">
+      <li><div><b>이동:</b> <b>급습</b>으로 몬스터 무리 근처로 뛰어듭니다. (엔드게임 무기 스왑 세팅이라면 창 <code>소용돌이 베기</code>로 빠르게 질주)</div></li>
+      <li><div><b>충전:</b> 주변의 공허의 종이나 방금 잡은 몬스터 시체에 <b>포식</b>을 눌러 권능 충전을 채웁니다. (<code>지속되는 환상</code> 사용 시 구르기로 분신 소환)</div></li>
+      <li><div><b>360° 폭격:</b> <b>기름 포화(폭발 투사체 I)</b>를 눌러 사방으로 전기 기름을 뿌립니다.</div></li>
+      <li><div><b>연쇄 폭발:</b> <b>얼음의 전령</b>이 터지면서 화면 전체 잡몹이 깔끔하게 정리됩니다.</div></li>
+     </ol>
+    </div>
+   </details>
+
+   <details class="blk gold" id="pl-boss" open>
+    <summary><h3>보스전 원콤 루틴 5단계</h3><span class="tag">단일 극딜</span></summary>
+    <div class="body">
+     <ol class="steps">
+      <li><div><b>종 확인:</b> 보스 방에서 <b>공허의 집중</b>이 자동으로 소환한 마법 종을 확인합니다. (쿨감을 챙겼다면 금방 3개가 뜹니다)</div></li>
+      <li><div><b>사전 풀충전 (1.0 필수!):</b> <b>포식</b>으로 종을 먹어 권능 충전을 가득 채웁니다. 1.0에서는 쏘는 중에 충전이 안 되니 꼭 미리 채우세요!</div></li>
+      <li><div><b>표식 &amp; 예열:</b> <b>급습</b>으로 표식을 걸고, 보스 앞에서 <b>찢기</b>를 한 대 쳐서 <code>퇴각 II</code> 보너스를 켭니다.</div></li>
+      <li><div><b>기름 포화 꾹~ (채널링):</b> 보스 패턴이 빈 순간 기름 포화를 꾹 누릅니다. 1.5초마다 구슬 1개를 쓰며 전기 기름이 겹쳐 박힙니다.</div></li>
+      <li><div><b>반복:</b> 구슬이 다 떨어지거나 보스 장판이 나오면 잠깐 피하면서 다시 <b>포식 → 기름 포화</b> 사이클을 돌립니다.</div></li>
+     </ol>
+    </div>
+   </details>
+
+   <details class="blk hot" id="pl-mistake" open>
+    <summary><h3>1.0에서 자주 하는 실수 핵심 4가지</h3><span class="tag">오답 노트</span></summary>
+    <div class="body">
+     <ul class="dot">
+      <li><span class="imp">실수 1:</span> 구슬이 없는 상태로 기름 포화를 누름 → 그냥 일반 기름 3방만 나가고 끝납니다. 꼭 <b>포식 후 발사</b>하세요.</li>
+      <li><span class="imp">실수 2:</span> 폭발 투사체 II를 끼움 → 다른 보조젬이 안 껴집니다. 반드시 <b>폭발 투사체 I</b>을 쓰세요.</li>
+      <li><span class="imp">실수 3:</span> 공허의 집중에 쿨감을 안 챙김 → 보스전에서 먹을 종이 부족해 딜 사이클이 뚝뚝 끊깁니다.</li>
+      <li><span class="imp">실수 4:</span> <code>라키아타의 흐름</code>를 쓰면서 기름 포화 퀄리티를 20% 올림 → 엔드게임 라키아타의 흐름 세팅에서는 퀄리티를 올리지 않는 것이 정석입니다.</li>
+     </ul>
+    </div>
+   </details>
+  </div>
+ </section>
+
+ <!-- TAB 7: 전직 -->
+ <section class="panel" id="asc" hidden>
+  <aside class="toc" aria-label="전직 목차"></aside>
+  <div>
+   <h2 class="ptitle">전직 (마샬 아티스트)</h2>
+   <p class="lead">몽크에서 <b>마샬 아티스트</b>로 전직합니다. 핵심 노드와 자동 저장 체크리스트로 진행 상황을 관리하세요.</p>
+
+   <details class="blk gold" id="asc-nodes" open>
+    <summary><h3>핵심 전직 노드 해설</h3><span class="tag">마샬 아티스트</span></summary>
+    <div class="body">
+     <table class="stack">
+      <thead><tr><th>순서 · 구분</th><th>전직 노드</th><th>쉬운 설명 &amp; 핵심 효과</th></tr></thead>
+      <tbody>
+       <tr>
+        <td><span class="pr p1">1순위 필수</span></td>
+        <td><b>공허의 집중 기술</b></td>
+        <td>주변에 마법 종을 최대 3개까지 자동 소환합니다. 보스 방에서도 포식으로 권능 충전을 무한 수급하게 해주는 빌드의 심장입니다.</td>
+       </tr>
+       <tr>
+        <td><span class="pr p1">2순위 핵심</span></td>
+        <td><b>돌주먹의 도</b></td>
+        <td>장갑 옵션을 초강력 능력으로 변환합니다! (치피→기본 치확, 공속→맹공, 방어→전역 회피/보호막 증폭). 1.0 패치 최고의 딜·생존 부스터입니다.</td>
+       </tr>
+       <tr>
+        <td><span class="pr p2">3순위 추천</span></td>
+        <td><b>무예 숙련자 / 무예 달인</b></td>
+        <td>추가 콤보 +1 및 콤보 소모 시 에너지 보호막 재충전 지연 시간을 0.2초 단축해 생존 안정감을 크게 높여줍니다.</td>
+       </tr>
+       <tr>
+        <td><span class="pr p3">선택 노드</span></td>
+        <td><b>산의 도 / 룬 기혈</b></td>
+        <td><b>산의 도</b>는 적을 무력화할 때마다 피해 +20% 스택(최대 30중첩)을 쌓아 폭발적인 화력을 더하고, <b>룬 기혈</b>은 룬 시너지 유틸을 제공합니다.</td>
+       </tr>
+      </tbody>
+     </table>
+    </div>
+   </details>
+
+   <details class="blk" id="asc-chk" open>
+    <summary><h3>전직 &amp; 빌드 완성 체크리스트 (자동 저장)</h3><span class="tag">진행 기록</span></summary>
+    <div class="body">
+     <p class="ln">체크한 항목은 브라우저에 자동 저장됩니다. 하나씩 완료하며 빌드를 완성해 보세요!</p>
+     <ul class="chk" id="chk">
+      <li><label><input type="checkbox" data-id="a1"><span><b>1차 전직 완료:</b> <code>공허의 집중 기술</code> 획득 + 쿨타임 회복 보조젬 연결</span></label></li>
+      <li><label><input type="checkbox" data-id="a2"><span><b>31레벨 돌파:</b> 9등급 스킬젬으로 <code>기름 포화</code> 해금 &amp; <code>폭발 투사체 I</code> 장착</span></label></li>
+      <li><label><input type="checkbox" data-id="a3"><span><b>액트 4 보상:</b> 확정 상급 쥬얼러 오브를 <code>기름 포화</code>에 사용</span></label></li>
+      <li><label><input type="checkbox" data-id="a4"><span><b>2차 전직 완료:</b> <code>돌주먹의 도</code> 획득 + 치명타 피해 보너스·공속 장갑 마련</span></label></li>
+      <li><label><input type="checkbox" data-id="a5"><span><b>초반 맵핑 세팅:</b> 원소 저항 75% 달성 + 원소 피해 300+ 가시투성이 부적 구매/제작</span></label></li>
+      <li><label><input type="checkbox" data-id="a6"><span><b>3~4차 전직 완료:</b> <code>무예 숙련자/달인</code> 및 <code>산의 도 / 룬 기혈</code> 완성</span></label></li>
+      <li><label><input type="checkbox" data-id="a7"><span><b>엔드게임 목표:</b> 원소 피해 490+(치확 15%+, +레벨) 가시투성이 부적 &amp; 카오스 면역 검토</span></label></li>
+     </ul>
+    </div>
+   </details>
+  </div>
+ </section>
+</main>
+
+<footer>
+ 패스 오브 엑자일 2 (1.0) 마샬 아티스트 기름 포화 빌드 가이드 · 검증된 1.0 자료(맥스롤, 가이즈 팩토리, 국민트리, 메타봇, PoE2DB, 모바일리틱스)를 바탕으로 정리했으며, 2026년 12월 17일 1.0 최신 검증 사항(25% 추가 번개 피해, 부적 6칸, 5~6막 보상, 충성심 생존 테크)까지 반영했습니다.
+</footer>
+
+<script>
+{
+ // Mobile stack table headers
+ document.querySelectorAll('.stack').forEach(t => {
+  if (!t.rows.length || !t.tBodies.length) return;
+  const h = [...t.rows[0].cells].map(c => c.textContent.trim());
+  [...t.tBodies[0].rows].forEach(r => [...r.cells].forEach((c, i) => { c.dataset.l = h[i] || ''; }));
+ });
+
+ const tabs = [...document.querySelectorAll('#tabs a')];
+ const panels = [...document.querySelectorAll('.panel')];
+ const q = document.getElementById('q');
+ const hint = document.getElementById('hint');
+ const empty = document.getElementById('empty');
+
+ // Auto-generate sticky TOC for each panel
+ panels.forEach(p => {
+  const toc = p.querySelector('.toc');
+  if (!toc) return;
+  const items = [...p.querySelectorAll('details.blk[id], .pc[id]')].map(d => {
+   const h = d.querySelector('h3');
+   const label = d.classList.contains('pc') ? '장점 · 단점' : (h ? h.textContent : d.id);
+   return `<a href="#${d.id}" data-go="${d.id}">${label}</a>`;
+  }).join('');
+  toc.innerHTML = '<b>목차</b>' + items;
+ });
+
+ function show(t) {
+  if (!panels.some(p => p.id === t)) t = 'ov';
+  panels.forEach(p => { p.hidden = p.id !== t; });
+  tabs.forEach(a => a.setAttribute('aria-selected', String(a.dataset.t === t)));
+ }
+
+ function route() {
+  const h = location.hash.slice(1);
+  const el = h && document.getElementById(h);
+  if (el && el.classList.contains('panel')) {
+   show(h);
+  } else if (el) {
+   const p = el.closest('.panel');
+   if (p) { show(p.id); el.scrollIntoView(); }
+  } else {
+   show('ov');
+  }
+ }
+
+ window.addEventListener('hashchange', route);
+ route();
+
+ // Smooth jump for TOC links
+ document.addEventListener('click', e => {
+  const a = e.target.closest('[data-go]');
+  if (!a) return;
+  e.preventDefault();
+  const el = document.getElementById(a.dataset.go);
+  if (!el) return;
+  if (el.tagName === 'DETAILS') el.open = true;
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+ });
+
+ // Tab clicks while searching should clear search first
+ tabs.forEach(a => {
+  a.addEventListener('click', () => {
+   if (q.value.trim()) {
+    q.value = '';
+    clearMarks();
+    document.body.classList.remove('searching');
+    document.querySelectorAll('details.blk, .pc').forEach(b => { b.hidden = false; });
+    empty.hidden = true;
+    hint.textContent = '';
+   }
+  });
+ });
+
+ // Fold / Unfold All
+ const fold = document.getElementById('fold');
+ let allOpen = true;
+ fold.onclick = () => {
+  allOpen = !allOpen;
+  document.querySelectorAll('details.blk').forEach(d => { d.open = allOpen; });
+  fold.textContent = allOpen ? '모두 접기' : '모두 펼치기';
+ };
+
+ // Theme Toggle (with try/catch localStorage)
+ const themeBtn = document.getElementById('theme');
+ const THEME_KEY = 'oil-barrage-theme';
+ try {
+  const savedTheme = localStorage.getItem(THEME_KEY);
+  if (savedTheme === 'light' || savedTheme === 'dark') {
+   document.documentElement.dataset.theme = savedTheme;
+  }
+ } catch (e) {}
+
+ themeBtn.onclick = () => {
+  const cur = document.documentElement.dataset.theme;
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const next = cur ? (cur === 'dark' ? 'light' : 'dark') : (prefersDark ? 'light' : 'dark');
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+ };
+
+ // Cross-tab Search + Highlight
+ function clearMarks() {
+  document.querySelectorAll('mark').forEach(m => m.replaceWith(m.textContent));
+  document.querySelectorAll('.blk, .pc').forEach(b => b.normalize());
+ }
+
+ function mark(root, v) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const hits = [];
+  let node;
+  while ((node = w.nextNode())) {
+   if (node.parentNode.closest('script, style, svg')) continue;
+   if (node.nodeValue.toLowerCase().includes(v)) hits.push(node);
+  }
+  hits.forEach(t => {
+   const s = t.nodeValue, low = s.toLowerCase();
+   const f = document.createDocumentFragment();
+   let i = 0, j;
+   while ((j = low.indexOf(v, i)) > -1) {
+    f.append(s.slice(i, j));
+    const m = document.createElement('mark');
+    m.textContent = s.slice(j, j + v.length);
+    f.append(m);
+    i = j + v.length;
+   }
+   f.append(s.slice(i));
+   t.replaceWith(f);
+  });
+ }
+
+ function search() {
+  clearMarks();
+  const v = q.value.trim().toLowerCase();
+  const blocks = [...document.querySelectorAll('details.blk, .pc')];
+  if (!v) {
+   document.body.classList.remove('searching');
+   blocks.forEach(b => { b.hidden = false; });
+   empty.hidden = true;
+   hint.textContent = '';
+   route();
+   return;
+  }
+  document.body.classList.add('searching');
+  let n = 0;
+  panels.forEach(p => { p.hidden = false; });
+  blocks.forEach(b => {
+   const hit = b.textContent.toLowerCase().includes(v);
+   b.hidden = !hit;
+   if (hit) {
+    n++;
+    if (b.tagName === 'DETAILS') b.open = true;
+    mark(b, v);
+   }
+  });
+  panels.forEach(p => {
+   p.hidden = ![...p.querySelectorAll('details.blk, .pc')].some(b => !b.hidden);
+  });
+  tabs.forEach(a => a.setAttribute('aria-selected', 'false'));
+  empty.hidden = n > 0;
+  hint.textContent = n ? `모든 탭에서 ${n}개 항목을 찾았어요.` : '';
+ }
+
+ q.addEventListener('input', search);
+ document.getElementById('qx').onclick = () => { q.value = ''; search(); q.focus(); };
+
+ // Checklist persistence
+ const CHK_KEY = 'oil-barrage-asc-chk';
+ let saved = {};
+ try { saved = JSON.parse(localStorage.getItem(CHK_KEY) || '{}'); } catch (e) {}
+ document.querySelectorAll('#chk input').forEach(c => {
+  c.checked = !!saved[c.dataset.id];
+  c.onchange = () => {
+   saved[c.dataset.id] = c.checked;
+   try { localStorage.setItem(CHK_KEY, JSON.stringify(saved)); } catch (e) {}
+  };
+ });
+
+ // Lightbox zoom for SVG tree diagram
+ document.addEventListener('click', e => {
+  const wrap = e.target.closest('figure.tree .svgwrap');
+  if (!wrap) return;
+  const svg = wrap.querySelector('svg');
+  if (!svg) return;
+  const b = document.createElement('div');
+  b.id = 'lbx';
+  b.append(svg.cloneNode(true));
+  b.onclick = () => b.remove();
+  document.body.append(b);
+ });
+ document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('lbx')?.remove();
+ });
+}
+</script>
+</body>
+</html>
