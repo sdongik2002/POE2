@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PoE2 아이템 비교기 · 내 캐릭터 맞춤 파밍 판독기</title>
+  <title>item_compare</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -152,7 +152,7 @@
           <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
             PoE2 아이템 비교기
             <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300">1.0 대응</span>
-            <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/35 text-sky-300">v1.5 · 2026.12.22</span>
+            <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/35 text-sky-300">v1.6.1 · 2026.12.22</span>
           </h1>
           <p class="text-xs text-slate-400 hidden sm:block">스크린샷 캡쳐 업로드(OCR) · 인게임 Ctrl+C 붙여넣기로 즉시 비교 · GitHub Pages 단일 파일 지원</p>
         </div>
@@ -1093,6 +1093,13 @@
           }
           if (nameParts.length) item.name = nameParts.join(' ');
         }
+        // Strip ornate gold border OCR noise (e.g. "(£36, AMEE 5 PREY \ 단단한 가면 57") when Korean name is present
+        if (item.name && /[가-힣]{2,}/.test(item.name)) {
+          const korOnly = item.name.match(/[가-힣][가-힣\s'·-]*[가-힣]/g);
+          if (korOnly && korOnly.length) {
+            item.name = korOnly.join(' ').replace(/\s+/g, ' ').trim();
+          }
+        }
 
         let physAvg = 0, eleAvg = 0;
         let directPhysDps = 0, directEleDps = 0;
@@ -1133,12 +1140,12 @@
           }
 
           // Armor base defenses (top summary line already includes local flat/% mods; ignore "+N" or "% 증가")
-          if (!/%/.test(line) && !/\+/.test(line) && (m = line.match(/에너지보호막[:\s]+(\d+)/))) {
+          if (!/%/.test(line) && !/\+/.test(line) && (m = line.match(/에너지보호[막악먹][:\s.,]+(\d+)/))) {
             item.es = Math.max(item.es, Number(m[1]));
             parsedCount++;
             continue;
           }
-          if (!/%/.test(line) && !/\+/.test(line) && (m = line.match(/회피[:\s]+(\d+)/))) {
+          if (!/%/.test(line) && !/\+/.test(line) && (m = line.match(/[회희][피파][:\s.,]+(\d+)/))) {
             item.eva = Math.max(item.eva, Number(m[1]));
             parsedCount++;
             continue;
@@ -1160,23 +1167,23 @@
           }
 
           // Explicit / Implicit mods (no strict ^ anchor, tolerant of OCR +/space quirks)
-          if (!/%/.test(line) && (m = line.match(/(?:최대생명력|생명력최대치)\s*\+?(\d+)/))) { item.life += Number(m[1]); parsedCount++; }
-          if (!/%/.test(line) && item.es === 0 && (m = line.match(/(?:최대에너지보호막|에너지보호막최대치)\s*\+?(\d+)/))) { item.es += Number(m[1]); parsedCount++; }
-          if (!/%/.test(line) && (m = line.match(/정신력\s*\+?(\d+)/))) { item.spirit += Number(m[1]); parsedCount++; }
-          if ((m = line.match(/이동속도\s*\+?(\d+)%?/))) { item.moveSpd += Number(m[1]); parsedCount++; }
-          if ((m = line.match(/공격속도\s*\+?(\d+)%?/))) { item.atkSpd += Number(m[1]); parsedCount++; }
+          if (!/%/.test(line) && (m = line.match(/(?:최대생명[력릭]|생명[력릭]최대치)\s*\+?(\d+)/))) { item.life += Number(m[1]); parsedCount++; }
+          if (!/%/.test(line) && item.es === 0 && (m = line.match(/(?:최대에너지보호[막악먹]|에너지보호[막악먹]최대치)\s*\+?(\d+)/))) { item.es += Number(m[1]); parsedCount++; }
+          if (!/%/.test(line) && (m = line.match(/정신[력릭]\s*\+?(\d+)/))) { item.spirit += Number(m[1]); parsedCount++; }
+          if ((m = line.match(/이동속[도드]\s*\+?(\d+)%?/))) { item.moveSpd += Number(m[1]); parsedCount++; }
+          if ((m = line.match(/공격속[도드]\s*\+?(\d+)%?/))) { item.atkSpd += Number(m[1]); parsedCount++; }
           if ((m = line.match(/치명타피해보너스\s*\+?(\d+)%?/))) { item.critMulti += Number(m[1]); parsedCount++; }
           if ((m = line.match(/스킬레벨\s*\+?(\d+)/))) { item.skillLvl += Number(m[1]); parsedCount++; }
 
           // Resistances
-          if ((m = line.match(/모든원소저항\s*\+?(\d+)%?/))) {
+          if ((m = line.match(/모든원소저[가-힣]\s*\+?(\d+)%?/))) {
             const v = Number(m[1]);
             item.fireRes += v; item.coldRes += v; item.lightRes += v; parsedCount++;
           } else {
-            if ((m = line.match(/화염저항\s*\+?(\d+)%?/))) { item.fireRes += Number(m[1]); parsedCount++; }
-            if ((m = line.match(/냉기저항\s*\+?(\d+)%?/))) { item.coldRes += Number(m[1]); parsedCount++; }
-            if ((m = line.match(/번개저항\s*\+?(\d+)%?/))) { item.lightRes += Number(m[1]); parsedCount++; }
-            if ((m = line.match(/카오스저항\s*\+?(\d+)%?/))) { item.chaosRes += Number(m[1]); parsedCount++; }
+            if ((m = line.match(/화염저[가-힣]\s*\+?(\d+)%?/))) { item.fireRes += Number(m[1]); parsedCount++; }
+            if ((m = line.match(/냉기저[가-힣]\s*\+?(\d+)%?/))) { item.coldRes += Number(m[1]); parsedCount++; }
+            if ((m = line.match(/번개저[가-힣]\s*\+?(\d+)%?/))) { item.lightRes += Number(m[1]); parsedCount++; }
+            if ((m = line.match(/카오스저[가-힣]\s*\+?(\d+)%?/))) { item.chaosRes += Number(m[1]); parsedCount++; }
           }
 
           // Attributes
