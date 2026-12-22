@@ -490,6 +490,22 @@
                 <button id="eqImgBtn" type="button" class="flex-1 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 px-3 py-2 text-xs font-semibold text-amber-200">캡쳐 OCR</button>
               </div>
             </div>
+            <div id="eqOcrProgressWrap" class="hidden mt-2 space-y-1">
+              <div class="flex items-center justify-between text-[11px]">
+                <span id="eqOcrStatus" class="text-amber-300 font-semibold">착용 장비 캡쳐 인식 중...</span>
+                <span id="eqOcrPct" class="text-slate-300 font-mono">0%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                <div id="eqOcrBar" class="h-full bg-amber-400 transition-all duration-150" style="width: 0%"></div>
+              </div>
+            </div>
+            <div id="eqImgPreviewWrap" class="hidden mt-2 pt-2 border-t border-slate-800">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[11px] text-slate-400">업로드된 착용 장비 캡쳐 (현재 탭 유지 · 아래 칸에서 보정 후 저장 가능)</span>
+                <button id="removeEqImgBtn" type="button" class="rounded bg-slate-800 hover:bg-rose-900/60 px-2 py-0.5 text-[10px] text-slate-300">제거</button>
+              </div>
+              <img id="eqImgPreview" alt="착용 장비 캡쳐" class="max-h-44 w-auto mx-auto rounded-lg border border-slate-700 object-contain bg-black">
+            </div>
           </div>
 
           <div id="equippedEditorForm" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -1014,147 +1030,182 @@
         }, 2600);
       }
 
-      // PoE2 Korean Tooltip Parser
+      // PoE2 Korean Tooltip Parser (OCR-tolerant: handles Hangul syllable spaces, missing colons, trade DPS lines)
       function parsePoe2Text(rawText) {
-        const text = (rawText || '')
-          .replace(/\r/g, '')
-          .replace(/[—–]/g, '-')
-          .replace(/\s+%/g, '%')
-          .replace(/\+\s+(\d)/g, '+$1')
-          .trim();
+        const raw = (rawText || '').replace(/\r/g, '').trim();
         const item = emptyItem();
-        if (!text) return { item, detectedSlot: null, parsedCount: 0 };
+        if (!raw) return { item, detectedSlot: null, parsedCount: 0, apsFallback: false };
 
-        const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+        const rawLines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+        // Normalize Hangul syllable spaces (e.g. "에 너 지 보 호 막 : 240" -> "에너지보호막: 240")
+        const normLines = rawLines.map(l =>
+          l.replace(/([가-힣])\s+(?=[가-힣])/g, '$1')
+           .replace(/[—–~～]/g, '-')
+           .replace(/\s*[:;：]\s*/g, ': ')
+           .replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2')
+           .replace(/\s+%/g, '%')
+           .replace(/\+\s*(\d)/g, '+$1')
+           .trim()
+        );
+
         let detectedSlot = null;
         let parsedCount = 0;
 
-        // Detect slot from "아이템 종류:" or base name keywords
-        const fullLower = text;
-        if (/아이템 종류:\s*(부적|육척봉|활|석궁|검|도끼|철퇴|창|단검|마법봉|지팡이|셉터)/.test(fullLower) || /(부적|육척봉|단검|마법봉)/.test(lines.slice(0, 5).join(' '))) {
+        const fullNorm = normLines.join('\n');
+        const headText = normLines.slice(0, 6).join(' ');
+        if (/아이템종류:\s*(부적|육척봉|활|석궁|검|도끼|철퇴|창|단검|마법봉|지팡이|셉터)/.test(fullNorm) || /(가시투성이부적|쐐기풀부적|부적|육척봉|단검|마법봉|석궁|지팡이)/.test(headText)) {
           detectedSlot = 'weapon';
-        } else if (/아이템 종류:\s*투구/.test(fullLower) || /(가면|투구|왕관|두건)/.test(lines.slice(0, 5).join(' '))) {
+        } else if (/아이템종류:\s*투구/.test(fullNorm) || /(가면|투구|왕관|두건|헬름|머리띠)/.test(headText)) {
           detectedSlot = 'helmet';
-        } else if (/아이템 종류:\s*갑옷/.test(fullLower) || /(의복|재킷|갑옷|로브|외투|흉갑)/.test(lines.slice(0, 5).join(' '))) {
+        } else if (/아이템종류:\s*갑옷/.test(fullNorm) || /(의복|재킷|갑옷|로브|외투|흉갑|판금|조끼)/.test(headText)) {
           detectedSlot = 'body';
-        } else if (/아이템 종류:\s*장갑/.test(fullLower) || /(장갑|미트|주먹|건틀릿|싸개)/.test(lines.slice(0, 5).join(' '))) {
+        } else if (/아이템종류:\s*장갑/.test(fullNorm) || /(장갑|미트|돌주먹|건틀릿|싸개|토시)/.test(headText)) {
           detectedSlot = 'gloves';
-        } else if (/아이템 종류:\s*장화/.test(fullLower) || /(장화|부츠|신발|각반)/.test(lines.slice(0, 5).join(' '))) {
+        } else if (/아이템종류:\s*장화/.test(fullNorm) || /(장화|부츠|신발|각반|구두)/.test(headText)) {
           detectedSlot = 'boots';
-        } else if (/아이템 종류:\s*목걸이/.test(fullLower) || /목걸이/.test(lines.slice(0, 5).join(' '))) {
+        } else if (/아이템종류:\s*목걸이/.test(fullNorm) || /목걸이/.test(headText)) {
           detectedSlot = 'amulet';
-        } else if (/아이템 종류:\s*반지/.test(fullLower) || /반지/.test(lines.slice(0, 5).join(' '))) {
+        } else if (/아이템종류:\s*반지/.test(fullNorm) || /반지/.test(headText)) {
           detectedSlot = 'ring1';
-        } else if (/아이템 종류:\s*허리띠/.test(fullLower) || /허리띠/.test(lines.slice(0, 5).join(' '))) {
+        } else if (/아이템종류:\s*허리띠/.test(fullNorm) || /허리띠/.test(headText)) {
           detectedSlot = 'belt';
         }
 
-        // Extract item name (lines after 희귀도: up to --------)
-        const rarityIdx = lines.findIndex(l => l.startsWith('희귀도:'));
+        // Extract readable name from rawLines (preserving natural word spaces)
+        const rarityIdx = normLines.findIndex(l => l.includes('희귀도:'));
         if (rarityIdx >= 0) {
           const nameParts = [];
-          for (let i = rarityIdx + 1; i < Math.min(rarityIdx + 4, lines.length); i++) {
-            if (lines[i].startsWith('---')) break;
-            nameParts.push(lines[i]);
+          for (let i = rarityIdx + 1; i < Math.min(rarityIdx + 4, rawLines.length); i++) {
+            if (rawLines[i].startsWith('---')) break;
+            if (/:/.test(rawLines[i])) break;
+            nameParts.push(rawLines[i]);
           }
-          if (nameParts.length) {
-            item.name = nameParts.join(' ');
-            parsedCount++;
+          if (nameParts.length) item.name = nameParts.join(' ');
+        } else {
+          // Pick first non-stat line as item name (common in cropped screenshots)
+          const nameParts = [];
+          for (let i = 0; i < Math.min(2, rawLines.length); i++) {
+            if (!/:|\d+\s*-\s*\d+|\+\d+/.test(rawLines[i]) && rawLines[i].length >= 2) {
+              nameParts.push(rawLines[i]);
+            }
           }
-        } else if (lines[0] && !lines[0].includes(':')) {
-          item.name = lines[0];
+          if (nameParts.length) item.name = nameParts.join(' ');
         }
 
-        // Weapon damage lines
         let physAvg = 0, eleAvg = 0;
+        let directPhysDps = 0, directEleDps = 0;
         let aps = 0;
 
-        for (const line of lines) {
-          // Weapon base lines
+        for (const line of normLines) {
           let m;
-          if ((m = line.match(/^물리 피해:\s*(\d+)\s*[-~]\s*(\d+)/))) {
+          // Direct trade-site DPS readouts (e.g. "원소 DPS: 356.88", "물리 DPS: 225")
+          if ((m = line.match(/원소\s*DPS[:\s]*([\d.]+)/i))) {
+            directEleDps = Number(m[1]); parsedCount++; continue;
+          }
+          if ((m = line.match(/물리\s*DPS[:\s]*([\d.]+)/i))) {
+            directPhysDps = Number(m[1]); parsedCount++; continue;
+          }
+
+          // Weapon base damage lines (tolerant of leading OCR noise & missing colons)
+          if (!/추가/.test(line) && (m = line.match(/물리피해[:\s]+(\d+)\s*-\s*(\d+)/))) {
             physAvg = (Number(m[1]) + Number(m[2])) / 2;
             parsedCount++;
-          } else if ((m = line.match(/^(?:원소 피해|화염 피해|냉기 피해|번개 피해):\s*(\d+)\s*[-~]\s*(\d+)/))) {
-            // Multiple ranges on same line possible in PoE2 (e.g., 원소 피해: 74-123, 93-147, 5-129)
-            const ranges = [...line.matchAll(/(\d+)\s*[-~]\s*(\d+)/g)];
+            continue;
+          }
+          if (!/추가/.test(line) && /(?:원소피해|화염피해|냉기피해|번개피해)[:\s]+\d+\s*-\s*\d+/.test(line)) {
+            const ranges = [...line.matchAll(/(\d+)\s*-\s*(\d+)/g)];
             ranges.forEach(r => { eleAvg += (Number(r[1]) + Number(r[2])) / 2; });
             parsedCount++;
-          } else if ((m = line.match(/^초당 공격 횟수:\s*([\d.]+)/))) {
+            continue;
+          }
+          if ((m = line.match(/초당공격횟수[:\s]+([\d.]+)/))) {
             aps = Number(m[1]);
             item.aps = aps;
             parsedCount++;
-          } else if ((m = line.match(/^치명타 명중 확률:\s*([\d.]+)%/))) {
+            continue;
+          }
+          if ((m = line.match(/치명타명중확률[:\s]+([\d.]+)%?/))) {
             item.critChance = Number(m[1]);
             parsedCount++;
-          } else if ((m = line.match(/^회피:\s*(\d+)/))) {
-            item.eva = Number(m[1]);
+            continue;
+          }
+
+          // Armor base defenses (ignore "% 증가" lines so we only capture flat total)
+          if (!/%/.test(line) && (m = line.match(/에너지보호막[:\s]+(\d+)/))) {
+            item.es = Math.max(item.es, Number(m[1]));
             parsedCount++;
-          } else if ((m = line.match(/^에너지 보호막:\s*(\d+)/))) {
-            item.es = Number(m[1]);
+            continue;
+          }
+          if (!/%/.test(line) && (m = line.match(/회피[:\s]+(\d+)/))) {
+            item.eva = Math.max(item.eva, Number(m[1]));
             parsedCount++;
-          } else if ((m = line.match(/^레벨:\s*(\d+)/)) || (m = line.match(/요구 사항:.*레벨\s*(\d+)/))) {
+            continue;
+          }
+
+          // Requirements
+          if ((m = line.match(/요구사항.*?레벨[:\s]*(\d+)/)) || (m = line.match(/^레벨[:\s]+(\d+)/))) {
             item.reqLvl = Math.max(item.reqLvl, Number(m[1]));
             parsedCount++;
-          } else if ((m = line.match(/^힘:\s*(\d+)/))) {
-            item.reqStr = Number(m[1]);
-            parsedCount++;
-          } else if ((m = line.match(/^민첩:\s*(\d+)/))) {
-            item.reqDex = Number(m[1]);
-            parsedCount++;
-          } else if ((m = line.match(/^지능:\s*(\d+)/))) {
-            item.reqInt = Number(m[1]);
-            parsedCount++;
+          }
+          if ((m = line.match(/요구사항.*?(\d+)\s*힘/)) || (m = line.match(/^힘[:\s]+(\d+)/))) {
+            item.reqStr = Math.max(item.reqStr, Number(m[1]));
+          }
+          if ((m = line.match(/요구사항.*?(\d+)\s*민첩/)) || (m = line.match(/^민첩[:\s]+(\d+)/))) {
+            item.reqDex = Math.max(item.reqDex, Number(m[1]));
+          }
+          if ((m = line.match(/요구사항.*?(\d+)\s*지능/)) || (m = line.match(/^지능[:\s]+(\d+)/))) {
+            item.reqInt = Math.max(item.reqInt, Number(m[1]));
+          }
+
+          // Explicit / Implicit mods (no strict ^ anchor, tolerant of OCR +/space quirks)
+          if (!/%/.test(line) && (m = line.match(/최대생명력\s*\+?(\d+)/))) { item.life += Number(m[1]); parsedCount++; }
+          if (!/%/.test(line) && (m = line.match(/최대에너지보호막\s*\+?(\d+)/))) { item.es += Number(m[1]); parsedCount++; }
+          if (!/%/.test(line) && (m = line.match(/정신력\s*\+?(\d+)/))) { item.spirit += Number(m[1]); parsedCount++; }
+          if ((m = line.match(/이동속도\s*\+?(\d+)%?/))) { item.moveSpd += Number(m[1]); parsedCount++; }
+          if ((m = line.match(/공격속도\s*\+?(\d+)%?/))) { item.atkSpd += Number(m[1]); parsedCount++; }
+          if ((m = line.match(/치명타피해보너스\s*\+?(\d+)%?/))) { item.critMulti += Number(m[1]); parsedCount++; }
+          if ((m = line.match(/스킬레벨\s*\+?(\d+)/))) { item.skillLvl += Number(m[1]); parsedCount++; }
+
+          // Resistances
+          if ((m = line.match(/모든원소저항\s*\+?(\d+)%?/))) {
+            const v = Number(m[1]);
+            item.fireRes += v; item.coldRes += v; item.lightRes += v; parsedCount++;
           } else {
-            // Explicit / Implicit mods
-            if ((m = line.match(/요구 사항:.*?(\d+)\s*힘/))) item.reqStr = Number(m[1]);
-            if ((m = line.match(/요구 사항:.*?(\d+)\s*민첩/))) item.reqDex = Number(m[1]);
-            if ((m = line.match(/요구 사항:.*?(\d+)\s*지능/))) item.reqInt = Number(m[1]);
+            if ((m = line.match(/화염저항\s*\+?(\d+)%?/))) { item.fireRes += Number(m[1]); parsedCount++; }
+            if ((m = line.match(/냉기저항\s*\+?(\d+)%?/))) { item.coldRes += Number(m[1]); parsedCount++; }
+            if ((m = line.match(/번개저항\s*\+?(\d+)%?/))) { item.lightRes += Number(m[1]); parsedCount++; }
+            if ((m = line.match(/카오스저항\s*\+?(\d+)%?/))) { item.chaosRes += Number(m[1]); parsedCount++; }
+          }
 
-            if ((m = line.match(/최대 생명력\s*\+(\d+)/))) { item.life += Number(m[1]); parsedCount++; }
-            if ((m = line.match(/최대 에너지 보호막\s*\+(\d+)/))) { item.es += Number(m[1]); parsedCount++; }
-            if ((m = line.match(/정신력\s*\+(\d+)/))) { item.spirit += Number(m[1]); parsedCount++; }
-            if ((m = line.match(/이동 속도\s*(\d+)%\s*증가/))) { item.moveSpd += Number(m[1]); parsedCount++; }
-            if ((m = line.match(/공격 속도\s*(\d+)%\s*증가/))) { item.atkSpd += Number(m[1]); parsedCount++; }
-            if ((m = line.match(/치명타 피해 보너스\s*\+(\d+)%/))) { item.critMulti += Number(m[1]); parsedCount++; }
-            if ((m = line.match(/모든\s*(?:근접|공격|주문|화염|냉기|번개|원소|투사체)?\s*스킬 레벨\s*\+(\d+)/))) {
-              item.skillLvl += Number(m[1]); parsedCount++;
-            }
+          // Attributes
+          if ((m = line.match(/모든능력치\s*\+?(\d+)/))) {
+            const v = Number(m[1]);
+            item.addStr += v; item.addDex += v; item.addInt += v; parsedCount++;
+          } else {
+            if (!/요구사항/.test(line) && (m = line.match(/힘\s*\+(\d+)/))) { item.addStr += Number(m[1]); parsedCount++; }
+            if (!/요구사항/.test(line) && (m = line.match(/민첩\s*\+(\d+)/))) { item.addDex += Number(m[1]); parsedCount++; }
+            if (!/요구사항/.test(line) && (m = line.match(/지능\s*\+(\d+)/))) { item.addInt += Number(m[1]); parsedCount++; }
+          }
 
-            // Resistances
-            if ((m = line.match(/모든 원소 저항\s*\+(\d+)%/))) {
-              const v = Number(m[1]);
-              item.fireRes += v; item.coldRes += v; item.lightRes += v; parsedCount++;
-            }
-            if ((m = line.match(/화염 저항\s*\+(\d+)%/))) { item.fireRes += Number(m[1]); parsedCount++; }
-            if ((m = line.match(/냉기 저항\s*\+(\d+)%/))) { item.coldRes += Number(m[1]); parsedCount++; }
-            if ((m = line.match(/번개 저항\s*\+(\d+)%/))) { item.lightRes += Number(m[1]); parsedCount++; }
-            if ((m = line.match(/카오스 저항\s*\+(\d+)%/))) { item.chaosRes += Number(m[1]); parsedCount++; }
-
-            // Attributes
-            if ((m = line.match(/모든 능력치\s*\+(\d+)/))) {
-              const v = Number(m[1]);
-              item.addStr += v; item.addDex += v; item.addInt += v; parsedCount++;
-            }
-            if ((m = line.match(/^힘\s*\+(\d+)/))) { item.addStr += Number(m[1]); parsedCount++; }
-            if ((m = line.match(/^민첩\s*\+(\d+)/))) { item.addDex += Number(m[1]); parsedCount++; }
-            if ((m = line.match(/^지능\s*\+(\d+)/))) { item.addInt += Number(m[1]); parsedCount++; }
-
-            // Flat elemental added to attacks on gloves/rings/amulets
-            if (detectedSlot !== 'weapon' && (m = line.match(/공격에\s*(?:화염|냉기|번개)\s*피해\s*(\d+)\s*[-~]\s*(\d+)\s*추가/))) {
-              item.flatEle += Math.round((Number(m[1]) + Number(m[2])) / 2);
-              parsedCount++;
-            }
+          // Flat elemental added to attacks on gloves/rings/amulets
+          if (detectedSlot !== 'weapon' && (m = line.match(/(?:화염|냉기|번개)피해\s*(\d+)\s*-\s*(\d+)\s*추가/))) {
+            item.flatEle += Math.round((Number(m[1]) + Number(m[2])) / 2);
+            parsedCount++;
           }
         }
 
-        // Compute weapon DPS if base damage + APS found
-        if (aps > 0) {
-          if (physAvg > 0) item.physDps = Number((physAvg * aps).toFixed(1));
-          if (eleAvg > 0) item.eleDps = Number((eleAvg * aps).toFixed(1));
+        // Compute weapon DPS: prefer direct DPS if present, else damage * APS (with 1.25 fallback if OCR missed APS)
+        let apsFallback = false;
+        if (directPhysDps > 0) item.physDps = directPhysDps;
+        if (directEleDps > 0) item.eleDps = directEleDps;
+        if ((physAvg > 0 || eleAvg > 0) && item.physDps === 0 && item.eleDps === 0) {
+          const effAps = aps > 0 ? aps : 1.25;
+          if (aps === 0) { item.aps = effAps; apsFallback = true; }
+          if (physAvg > 0) item.physDps = Number((physAvg * effAps).toFixed(1));
+          if (eleAvg > 0) item.eleDps = Number((eleAvg * effAps).toFixed(1));
         }
 
-        return { item, detectedSlot, parsedCount };
+        return { item, detectedSlot, parsedCount, apsFallback };
       }
 
       function scoreItem(item, slotId) {
@@ -1329,6 +1380,16 @@
             badgeCls = 'bg-amber-500/20 text-amber-300 border-amber-500/40';
             titleText = '화력·체급은 오르지만 저항/핵심 스탯 보완이 필요합니다';
             summaryText = `점수는 +${diffScore}점(+${pctDiff}%) 높지만, 룬 교체나 다른 부위 저항 보강 없이 바로 바꾸면 안정성이 떨어집니다.`;
+          } else if (candScore === 0 && cand.name) {
+            badgeText = '수치 미인식 · 확인 필요';
+            badgeCls = 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+            titleText = '캡쳐에서 옵션 숫자를 읽지 못했습니다';
+            summaryText = '배경이나 글꼴 때문에 OCR이 숫자를 놓쳤습니다. 왼쪽 입력 칸에 핵심 수치(DPS·보호막·저항 등)를 직접 적어주시면 즉시 정확히 비교됩니다.';
+          } else if (Math.abs(diffScore) <= 5) {
+            badgeText = '동일 수준';
+            badgeCls = 'bg-sky-500/20 text-sky-300 border-sky-500/40';
+            titleText = '현재 착용 장비와 성능이 거의 같습니다';
+            summaryText = `점수 차이 ${diffScore >= 0 ? '+' : ''}${diffScore}점(${pctDiff >= 0 ? '+' : ''}${pctDiff}%). 같은 아이템이거나 체급이 동일하므로 굳이 교체할 필요는 없습니다.`;
           } else if (diffScore > -15 && diffScore < 15) {
             badgeText = '비슷한 수준 (취향/세팅 선택)';
             badgeCls = 'bg-sky-500/20 text-sky-300 border-sky-500/40';
@@ -1950,6 +2011,8 @@
               e.preventDefault();
               if (currentTab === 'price') {
                 processPriceImageFile(file);
+              } else if (currentTab === 'equipped') {
+                processEquippedImageFile(file);
               } else {
                 switchTab('compare');
                 processCandidateImageFile(file);
@@ -1960,18 +2023,29 @@
         }
       });
 
-      // Tab 2 Equipped Screenshot OCR
-      const eqImgInput = document.getElementById('eqImgInput');
-      document.getElementById('eqImgBtn').addEventListener('click', () => eqImgInput.click());
-      eqImgInput.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        e.target.value = '';
+      // Tab 2 Equipped Screenshot OCR (stays on Tab 2, updates currently selected slot)
+      async function processEquippedImageFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('이미지 파일만 업로드할 수 있습니다.', 'warn');
+          return;
+        }
         const reader = new FileReader();
         reader.onload = async (ev) => {
-          showToast('착용 장비 캡쳐 글자를 인식 중입니다...', 'info');
+          document.getElementById('eqImgPreview').src = ev.target.result;
+          document.getElementById('eqImgPreviewWrap').classList.remove('hidden');
+          const wrap = document.getElementById('eqOcrProgressWrap');
+          wrap.classList.remove('hidden');
+          document.getElementById('eqOcrStatus').textContent = '한글 OCR 엔진 준비 중...';
+          document.getElementById('eqOcrPct').textContent = '15%';
+          document.getElementById('eqOcrBar').style.width = '15%';
           try {
-            const text = await runImageOcr(ev.target.result);
+            const text = await runImageOcr(ev.target.result, (status, pct) => {
+              document.getElementById('eqOcrStatus').textContent = status.includes('recognizing') ? '착용 장비 옵션 글자 인식 중...' : 'OCR 모델 로딩 중...';
+              const p = Math.max(10, pct);
+              document.getElementById('eqOcrPct').textContent = `${p}%`;
+              document.getElementById('eqOcrBar').style.width = `${p}%`;
+            });
+            wrap.classList.add('hidden');
             document.getElementById('eqPaste').value = text.trim();
             const { item, parsedCount } = parsePoe2Text(text);
             if (parsedCount > 0) {
@@ -1979,17 +2053,35 @@
               saveState();
               renderEquippedList();
               renderEquippedEditor();
+              // Re-show preview & text after editor re-render
+              document.getElementById('eqPaste').value = text.trim();
+              document.getElementById('eqImgPreview').src = ev.target.result;
+              document.getElementById('eqImgPreviewWrap').classList.remove('hidden');
               renderComparison();
-              showToast(`착용 장비 캡쳐 인식 완료 (${parsedCount}개 항목 반영)`, 'success');
+              showToast(`현재 부위 착용 장비 인식 완료 (${parsedCount}개 항목 반영)`, 'success');
             } else {
-              showToast('인식된 항목이 적습니다. 텍스트를 확인하거나 직접 숫자를 입력해 주세요.', 'warn');
+              showToast('인식된 항목이 적습니다. 미리보기를 보며 아래 칸에 직접 입력해 주세요.', 'warn');
             }
           } catch (err) {
+            wrap.classList.add('hidden');
             ocrWorkerPromise = null;
-            showToast('캡쳐 인식에 실패했습니다. 텍스트 붙여넣기나 직접 입력을 이용해 주세요.', 'warn');
+            showToast('캡쳐 인식에 실패했습니다. 미리보기를 보며 아래 칸에 직접 입력해 주세요.', 'warn');
           }
         };
         reader.readAsDataURL(file);
+      }
+
+      const eqImgInput = document.getElementById('eqImgInput');
+      document.getElementById('eqImgBtn').addEventListener('click', () => eqImgInput.click());
+      eqImgInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        e.target.value = '';
+        processEquippedImageFile(file);
+      });
+      document.getElementById('removeEqImgBtn').addEventListener('click', () => {
+        document.getElementById('eqImgPreview').removeAttribute('src');
+        document.getElementById('eqImgPreviewWrap').classList.add('hidden');
       });
 
       // --- TAB 4: Item Price Estimator (PoE2 1.0 Heuristic Valuation) ---
