@@ -152,6 +152,7 @@
           <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
             PoE2 아이템 비교기
             <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300">1.0 대응</span>
+            <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/35 text-sky-300">v1.4 · 2026.12.22</span>
           </h1>
           <p class="text-xs text-slate-400 hidden sm:block">스크린샷 캡쳐 업로드(OCR) · 인게임 Ctrl+C 붙여넣기로 즉시 비교 · GitHub Pages 단일 파일 지원</p>
         </div>
@@ -1130,13 +1131,13 @@
             continue;
           }
 
-          // Armor base defenses (ignore "% 증가" lines so we only capture flat total)
-          if (!/%/.test(line) && (m = line.match(/에너지보호막[:\s]+(\d+)/))) {
+          // Armor base defenses (top summary line already includes local flat/% mods; ignore "+N" or "% 증가")
+          if (!/%/.test(line) && !/\+/.test(line) && (m = line.match(/에너지보호막[:\s]+(\d+)/))) {
             item.es = Math.max(item.es, Number(m[1]));
             parsedCount++;
             continue;
           }
-          if (!/%/.test(line) && (m = line.match(/회피[:\s]+(\d+)/))) {
+          if (!/%/.test(line) && !/\+/.test(line) && (m = line.match(/회피[:\s]+(\d+)/))) {
             item.eva = Math.max(item.eva, Number(m[1]));
             parsedCount++;
             continue;
@@ -1158,8 +1159,8 @@
           }
 
           // Explicit / Implicit mods (no strict ^ anchor, tolerant of OCR +/space quirks)
-          if (!/%/.test(line) && (m = line.match(/최대생명력\s*\+?(\d+)/))) { item.life += Number(m[1]); parsedCount++; }
-          if (!/%/.test(line) && (m = line.match(/최대에너지보호막\s*\+?(\d+)/))) { item.es += Number(m[1]); parsedCount++; }
+          if (!/%/.test(line) && (m = line.match(/(?:최대생명력|생명력최대치)\s*\+?(\d+)/))) { item.life += Number(m[1]); parsedCount++; }
+          if (!/%/.test(line) && item.es === 0 && (m = line.match(/(?:최대에너지보호막|에너지보호막최대치)\s*\+?(\d+)/))) { item.es += Number(m[1]); parsedCount++; }
           if (!/%/.test(line) && (m = line.match(/정신력\s*\+?(\d+)/))) { item.spirit += Number(m[1]); parsedCount++; }
           if ((m = line.match(/이동속도\s*\+?(\d+)%?/))) { item.moveSpd += Number(m[1]); parsedCount++; }
           if ((m = line.match(/공격속도\s*\+?(\d+)%?/))) { item.atkSpd += Number(m[1]); parsedCount++; }
@@ -1258,7 +1259,8 @@
       }
 
       function escapeHtml(str) {
-        return String(str || '').replace(/[&<>"']/g, s => ({
+        if (str === null || str === undefined) return '';
+        return String(str).replace(/[&<>"']/g, s => ({
           '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
         }[s]));
       }
@@ -1862,28 +1864,32 @@
         return new Promise((resolve) => {
           const img = new Image();
           img.onload = () => {
-            const scale = img.width < 700 ? 2 : 1.5;
+            // Upscale small cropped PoE2 tooltips sharply (2.5x for < 600px width)
+            const scale = img.width < 600 ? 2.5 : (img.width < 900 ? 2 : 1.5);
             const canvas = document.createElement('canvas');
             canvas.width = Math.round(img.width * scale);
             canvas.height = Math.round(img.height * scale);
             const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
             const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
             const d = imgData.data;
-            let lumSum = 0;
+            let maxSum = 0;
             for (let i = 0; i < d.length; i += 4) {
-              lumSum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              maxSum += Math.max(d[i], d[i + 1], d[i + 2]);
             }
-            const avgLum = lumSum / (d.length / 4);
-            const isDarkBg = avgLum < 128;
+            const avgMax = maxSum / (d.length / 4);
+            const isDarkBg = avgMax < 140;
 
             for (let i = 0; i < d.length; i += 4) {
-              let g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-              if (isDarkBg) g = 255 - g; // invert PoE2 dark tooltip to black-on-white
-              // Contrast stretch
-              g = Math.max(0, Math.min(255, (g - 128) * 1.65 + 128));
-              d[i] = d[i + 1] = d[i + 2] = g;
+              // Max-channel brightness preserves PoE2 blue (#8888ff) mods & gold titles instead of crushing blue!
+              let v = Math.max(d[i], d[i + 1], d[i + 2]);
+              if (isDarkBg) v = 255 - v; // dark tooltip -> crisp black text on white background
+              // Strong contrast curve to cleanly separate translucent game background from tooltip text
+              v = Math.max(0, Math.min(255, (v - 135) * 2.1 + 135));
+              d[i] = d[i + 1] = d[i + 2] = v;
             }
             ctx.putImageData(imgData, 0, 0);
             resolve(canvas.toDataURL('image/png'));
