@@ -111,7 +111,11 @@
           </div>
         </div>
         <div>
-          <label for="nc_preset" class="block text-xs text-slate-400 mb-1">기본 평가 기준 (빌드 유형)</label>
+          <label for="nc_buildName" class="block text-xs text-slate-400 mb-1">빌드 이름 / 핵심 스킬</label>
+          <input id="nc_buildName" type="text" class="input-dark w-full rounded-lg px-3 py-2 text-xs" placeholder="예: 기름 포화 / 칼날 선회 / 회오리바람">
+        </div>
+        <div>
+          <label for="nc_preset" class="block text-xs text-slate-400 mb-1">기본 평가 기준 (빌드 유형 · 추천 가이드 연동)</label>
           <select id="nc_preset" class="input-dark w-full rounded-lg px-3 py-2 text-xs">
             <option value="oil_barrage">기름 포화 (마셜 아티스트)</option>
             <option value="phys_melee">물리 근접 / 치명타</option>
@@ -152,7 +156,7 @@
           <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
             PoE2 아이템 비교기
             <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300">1.0 대응</span>
-            <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/35 text-sky-300">v1.6.1 · 2026.12.22</span>
+            <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/35 text-sky-300">v1.9 · 2026.12.22</span>
           </h1>
           <p class="text-xs text-slate-400 hidden sm:block">스크린샷 캡쳐 업로드(OCR) · 인게임 Ctrl+C 붙여넣기로 즉시 비교 · GitHub Pages 단일 파일 지원</p>
         </div>
@@ -183,6 +187,9 @@
       </button>
       <button type="button" data-tab="price" class="tab-btn shrink-0 rounded-xl border border-slate-700/80 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-300 transition">
         4. 아이템 시세 추정
+      </button>
+      <button type="button" data-tab="build" class="tab-btn shrink-0 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-amber-200 transition">
+        5. 빌드 추천 · 필수 옵션
       </button>
     </div>
   </header>
@@ -315,7 +322,7 @@
               <div class="text-[11px] font-bold text-amber-300">무기 화력 스탯</div>
               <div class="grid grid-cols-2 gap-2">
                 <div>
-                  <label class="block text-[11px] text-slate-400 mb-0.5">원소 DPS (자동/직접)</label>
+                  <label class="block text-[11px] text-slate-400 mb-0.5">원소 DPS 합계</label>
                   <input id="cand_eleDps" type="number" step="0.1" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
                 </div>
                 <div>
@@ -323,11 +330,23 @@
                   <input id="cand_physDps" type="number" step="0.1" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
                 </div>
                 <div>
+                  <label class="block text-[11px] text-orange-300 mb-0.5">화염 DPS</label>
+                  <input id="cand_fireDps" type="number" step="0.1" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-cyan-300 mb-0.5">냉기 DPS</label>
+                  <input id="cand_coldDps" type="number" step="0.1" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-yellow-300 mb-0.5">번개 DPS</label>
+                  <input id="cand_lightDps" type="number" step="0.1" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+                <div>
                   <label class="block text-[11px] text-slate-400 mb-0.5">치명타 확률 (%)</label>
                   <input id="cand_critChance" type="number" step="0.1" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
                 </div>
-                <div>
-                  <label class="block text-[11px] text-slate-400 mb-0.5">초당 공격 횟수</label>
+                <div class="col-span-2">
+                  <label class="block text-[11px] text-slate-400 mb-0.5">초당 공격 횟수 (APS)</label>
                   <input id="cand_aps" type="number" step="0.01" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
                 </div>
               </div>
@@ -426,6 +445,11 @@
 
           <!-- Resistance & Requirement Simulation -->
           <div id="safetyCard" class="panel rounded-2xl p-4">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Build Must-Have Checklist Card -->
+          <div id="buildCheckCard" class="panel rounded-2xl p-4">
             <!-- Populated by JS -->
           </div>
 
@@ -554,6 +578,10 @@
             <div>
               <label class="block text-[11px] text-slate-400 mb-1">캐릭터 레벨</label>
               <input id="ch_level" type="number" min="1" max="100" class="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs">
+            </div>
+            <div class="col-span-2 sm:col-span-3">
+              <label class="block text-[11px] text-amber-300 mb-1">등록 빌드 이름 / 핵심 스킬</label>
+              <input id="ch_buildName" type="text" class="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs" placeholder="예: 기름 포화 (마셜 아티스트)">
             </div>
             <div>
               <label class="block text-[11px] text-slate-400 mb-1">현재 힘</label>
@@ -744,6 +772,38 @@
       </div>
     </section>
 
+    <!-- TAB 5: BUILD RECOMMENDATIONS & MUST-HAVE STATS -->
+    <section id="tab-build" class="hidden space-y-4">
+      <div class="panel rounded-2xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-base font-extrabold gold-text" id="buildGuideTitle">빌드별 추천 장비 · 필수 속성 체크리스트</h2>
+              <span id="buildCompletionBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300">0/0 충족</span>
+            </div>
+            <p id="buildGuideDesc" class="text-xs text-slate-400 mt-1">현재 선택된 캐릭터의 빌드 유형을 기준으로 9개 부위별 추천 베이스와 필수 옵션 달성 여부를 실시간 체크합니다.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="buildGuidePresetSwitch" aria-label="빌드 가이드 보기 전환" class="input-dark rounded-lg px-2.5 py-1.5 text-xs font-semibold text-amber-200">
+              <option value="oil_barrage">기름 포화 (마셜 아티스트)</option>
+              <option value="phys_melee">물리 근접 / 치명타</option>
+              <option value="es_caster">에너지 보호막 / 주문</option>
+              <option value="balanced">범용 밸런스</option>
+            </select>
+          </div>
+        </div>
+        <div class="text-[11px] text-slate-400 flex flex-wrap gap-x-4 gap-y-1">
+          <span><b class="text-emerald-300">✓ 충족</b>: 현재 착용 장비 기준 목표치 달성</span>
+          <span><b class="text-amber-300">△ 부분</b>: 옵션은 있으나 목표치 미달</span>
+          <span><b class="text-rose-300">✕ 미달</b>: 해당 옵션 없음(파밍/제작 1순위)</span>
+        </div>
+      </div>
+
+      <div id="buildGuideGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
   </main>
 
   <script>
@@ -801,6 +861,402 @@
         }
       };
 
+      const BUILD_GUIDES = {
+        oil_barrage: {
+          title: '기름 포화 · 마셜 아티스트 (부적 원소/치명타)',
+          desc: '기본 치명타 확률 11%의 가시투성이 부적을 중심으로 원소 DPS, 근접 스킬 레벨, 정신력(135+), 75% 원소 저항 캡, 이동 속도 30% 장화를 맞추는 핵심 구성입니다.',
+          slots: {
+            weapon: {
+              base: '가시투성이 부적 (Lv 67, 기본 치확 11%)',
+              nice: '공격 속도 증가, 치명타 피해 보너스, 원소 피해 증가',
+              must: [
+                { key: 'eleDps', label: '원소 DPS', min: 300, unit: '' },
+                { key: 'critChance', label: '치명타 확률', min: 11, unit: '%' },
+                { key: 'skillLvl', label: '근접 스킬 레벨 +', min: 2, unit: '' },
+                { key: 'aps', label: '초당 공격 횟수', min: 1.25, unit: '' }
+              ]
+            },
+            helmet: {
+              base: '회피/에너지 보호막 복합 가면 (예: 단단한 가면)',
+              nice: '마나 최대치, 상태 이상/기절 한계치, 치명타 확률',
+              must: [
+                { key: 'es', label: '에너지 보호막', min: 120, unit: '' },
+                { key: 'eva', label: '회피', min: 250, unit: '' },
+                { key: 'eleResSum', label: '원소 저항 합계', min: 35, unit: '%' }
+              ]
+            },
+            body: {
+              base: '회피/에너지 보호막 갑옷 (예: 고행자 의복)',
+              nice: '정신력, 카오스 저항, 생명력 최대치',
+              must: [
+                { key: 'es', label: '에너지 보호막', min: 200, unit: '' },
+                { key: 'eva', label: '회피', min: 400, unit: '' },
+                { key: 'life', label: '최대 생명력', min: 60, unit: '' },
+                { key: 'eleResSum', label: '원소 저항 합계', min: 45, unit: '%' }
+              ]
+            },
+            gloves: {
+              base: '공격 속도·플랫 원소 붙은 장갑',
+              nice: '치명타 피해 보너스, 에너지 보호막, 명중 시 마나 흡수',
+              must: [
+                { key: 'atkSpd', label: '공격 속도', min: 10, unit: '%' },
+                { key: 'skillLvl', label: '스킬 레벨 +', min: 1, unit: '' },
+                { key: 'eleResSum', label: '원소 저항 합계', min: 20, unit: '%' }
+              ]
+            },
+            boots: {
+              base: '이동 속도 30%+ 장화 (예: 번쩍이는 장화)',
+              nice: '카오스 저항, 에너지 보호막, 생명력 최대치',
+              must: [
+                { key: 'moveSpd', label: '이동 속도', min: 25, unit: '%' },
+                { key: 'eleResSum', label: '원소 저항 합계', min: 30, unit: '%' },
+                { key: 'life', label: '최대 생명력', min: 45, unit: '' }
+              ]
+            },
+            amulet: {
+              base: '정신력 목걸이 (예: 진줏빛 목걸이)',
+              nice: '모든 스킬 레벨, 치명타 피해 보너스, 능력치',
+              must: [
+                { key: 'spirit', label: '정신력 +', min: 30, unit: '' },
+                { key: 'eleResSum', label: '원소 저항 합계', min: 25, unit: '%' }
+              ]
+            },
+            ring1: {
+              base: '사파이어/루비/토파즈 저항 + 플랫 원소 반지',
+              nice: '최대 생명력, 치명타 확률, 능력치',
+              must: [
+                { key: 'flatEle', label: '플랫 원소합', min: 15, unit: '' },
+                { key: 'eleResSum', label: '원소 저항 합계', min: 35, unit: '%' },
+                { key: 'life', label: '최대 생명력', min: 40, unit: '' }
+              ]
+            },
+            ring2: {
+              base: '사파이어/루비/토파즈 저항 + 플랫 원소 반지',
+              nice: '카오스 저항, 최대 마나, 능력치',
+              must: [
+                { key: 'flatEle', label: '플랫 원소합', min: 15, unit: '' },
+                { key: 'eleResSum', label: '원소 저항 합계', min: 35, unit: '%' }
+              ]
+            },
+            belt: {
+              base: '생명력 + 고저항 허리띠',
+              nice: '힘, 카오스 저항, 플라스크 충전',
+              must: [
+                { key: 'life', label: '최대 생명력', min: 60, unit: '' },
+                { key: 'eleResSum', label: '원소 저항 합계', min: 35, unit: '%' }
+              ]
+            }
+          }
+        },
+        phys_melee: {
+          title: '물리 근접 / 치명타 빌드',
+          desc: '높은 물리 DPS 무기와 공격 속도, 치명타 피해, 생명력·저항을 우선 챙기는 정통 근접 세팅입니다.',
+          slots: {
+            weapon: {
+              base: '고물리 DPS 양손 무기 / 부적 / 검',
+              nice: '물리 피해 %, 플랫 물리 피해, 정확도',
+              must: [
+                { key: 'physDps', label: '물리 DPS', min: 450, unit: '' },
+                { key: 'critChance', label: '치명타 확률', min: 9, unit: '%' },
+                { key: 'atkSpd', label: '공격 속도', min: 12, unit: '%' },
+                { key: 'skillLvl', label: '스킬 레벨 +', min: 2, unit: '' }
+              ]
+            },
+            helmet: {
+              base: '생명력 + 저항 투구',
+              nice: '정확도, 치명타 확률, 카오스 저항',
+              must: [
+                { key: 'life', label: '최대 생명력', min: 60, unit: '' },
+                { key: 'eleResSum', label: '원소 저항 합계', min: 35, unit: '%' }
+              ]
+            },
+            body: {
+              base: '고생명력 + 저항 갑옷',
+              nice: '정신력, 방어도/회피',
+              must: [
+                { key: 'life', label: '최대 생명력', min: 80, unit: '' },
+                { key: 'eleResSum', label: '원소 저항 합계', min: 45, unit: '%' }
+              ]
+            },
+            gloves: {
+              base: '공격 속도 + 근접 스킬 레벨 장갑',
+              nice: '치명타 피해, 물리 피해 추가',
+              must: [
+                { key: 'atkSpd', label: '공격 속도', min: 10, unit: '%' },
+                { key: 'skillLvl', label: '스킬 레벨 +', min: 1, unit: '' },
+                { key: 'life', label: '최대 생명력', min: 50, unit: '' }
+              ]
+            },
+            boots: {
+              base: '이동 속도 25~30% 장화',
+              nice: '카오스 저항, 힘/민첩',
+              must: [
+                { key: 'moveSpd', label: '이동 속도', min: 25, unit: '%' },
+                { key: 'life', label: '최대 생명력', min: 50, unit: '' },
+                { key: 'eleResSum', label: '원소 저항 합계', min: 30, unit: '%' }
+              ]
+            },
+            amulet: {
+              base: '정신력 / 스킬 레벨 목걸이',
+              nice: '치명타 피해, 능력치',
+              must: [
+                { key: 'spirit', label: '정신력 +', min: 25, unit: '' },
+                { key: 'life', label: '최대 생명력', min: 45, unit: '' }
+              ]
+            },
+            ring1: {
+              base: '생명력 + 저항 + 공격 반지',
+              nice: '정확도, 능력치',
+              must: [
+                { key: 'life', label: '최대 생명력', min: 45, unit: '' },
+                { key: 'eleResSum', label: '원소 저항 합계', min: 35, unit: '%' }
+              ]
+            },
+            ring2: {
+              base: '생명력 + 저항 + 공격 반지',
+              nice: '카오스 저항, 능력치',
+              must: [
+                { key: 'life', label: '최대 생명력', min: 45, unit: '' },
+                { key: 'eleResSum', label: '원소 저항 합계', min: 35, unit: '%' }
+              ]
+            },
+            belt: {
+              base: '고생명력 + 힘 + 저항 허리띠',
+              nice: '카오스 저항, 방어도',
+              must: [
+                { key: 'life', label: '최대 생명력', min: 65, unit: '' },
+                { key: 'eleResSum', label: '원소 저항 합계', min: 35, unit: '%' }
+              ]
+            }
+          }
+        },
+        es_caster: {
+          title: '에너지 보호막 / 주문 빌드',
+          desc: '모든 주문 스킬 레벨과 높은 에너지 보호막(ES), 정신력을 최우선으로 확보하는 캐스터 세팅입니다.',
+          slots: {
+            weapon: {
+              base: '마법봉 / 지팡이 (스킬 레벨 + 중심)',
+              nice: '시전 속도, 주문 피해, 마나 최대치',
+              must: [
+                { key: 'skillLvl', label: '스킬 레벨 +', min: 3, unit: '' },
+                { key: 'critChance', label: '치명타 확률', min: 8, unit: '%' }
+              ]
+            },
+            helmet: {
+              base: '고 에너지 보호막 투구',
+              nice: '마나 최대치, 지능, 희귀도',
+              must: [
+                { key: 'es', label: '에너지 보호막', min: 180, unit: '' },
+                { key: 'eleResSum', label: '원소 저항 합계', min: 35, unit: '%' }
+              ]
+            },
+            body: {
+              base: '고 에너지 보호막 갑옷',
+              nice: '정신력, 지능, 카오스 저항',
+              must: [
+                { key: 'es', label: '에너지 보호막', min: 350, unit: '' },
+                { key: 'eleResSum', label: '원소 저항 합계', min: 45, unit: '%' }
+              ]
+            },
+            gloves: {
+              base: '에너지 보호막 + 저항 장갑',
+              nice: '시전 속도, 치명타 피해',
+              must: [
+                { key: 'es', label: '에너지 보호막', min: 100, unit: '' },
+                { key: 'eleResSum', label: '원소 저항 합계', min: 35, unit: '%' }
+              ]
+            },
+            boots: {
+              base: '이동 속도 + 에너지 보호막 장화',
+              nice: '마나, 카오스 저항',
+              must: [
+                { key: 'moveSpd', label: '이동 속도', min: 25, unit: '%' },
+                { key: 'es', label: '에너지 보호막', min: 100, unit: '' },
+                { key: 'eleResSum', label: '원소 저항 합계', min: 30, unit: '%' }
+              ]
+            },
+            amulet: {
+              base: '정신력 + 스킬 레벨 목걸이',
+              nice: '에너지 보호막 %, 지능',
+              must: [
+                { key: 'spirit', label: '정신력 +', min: 35, unit: '' },
+                { key: 'es', label: '에너지 보호막', min: 30, unit: '' }
+              ]
+            },
+            ring1: {
+              base: '저항 + 마나/지능 반지',
+              nice: '시전 속도, 에너지 보호막',
+              must: [
+                { key: 'eleResSum', label: '원소 저항 합계', min: 40, unit: '%' }
+              ]
+            },
+            ring2: {
+              base: '저항 + 마나/지능 반지',
+              nice: '카오스 저항, 지능',
+              must: [
+                { key: 'eleResSum', label: '원소 저항 합계', min: 40, unit: '%' }
+              ]
+            },
+            belt: {
+              base: '고저항 + 마나/능력치 허리띠',
+              nice: '카오스 저항, 플라스크 충전',
+              must: [
+                { key: 'eleResSum', label: '원소 저항 합계', min: 40, unit: '%' }
+              ]
+            }
+          }
+        },
+        balanced: {
+          title: '범용 밸런스 빌드',
+          desc: '특정 메타에 치우치지 않고 DPS·생명력·에너지 보호막·원소 저항 75% 캡을 고르게 맞추는 기본 체크리스트입니다.',
+          slots: {
+            weapon: {
+              base: '레벨에 맞는 고 DPS 희귀 무기',
+              nice: '공격/시전 속도, 치명타 확률',
+              must: [
+                { key: 'totalDps', label: '총 DPS(원소+물리)', min: 350, unit: '' },
+                { key: 'skillLvl', label: '스킬 레벨 +', min: 2, unit: '' }
+              ]
+            },
+            helmet: {
+              base: '생존력 + 저항 투구',
+              nice: '능력치, 카오스 저항',
+              must: [
+                { key: 'eleResSum', label: '원소 저항 합계', min: 35, unit: '%' },
+                { key: 'ehpStat', label: '생명력+보호막 합', min: 80, unit: '' }
+              ]
+            },
+            body: {
+              base: '고방어(회피/ES) + 저항 갑옷',
+              nice: '정신력, 카오스 저항',
+              must: [
+                { key: 'eleResSum', label: '원소 저항 합계', min: 45, unit: '%' },
+                { key: 'ehpStat', label: '생명력+보호막 합', min: 140, unit: '' }
+              ]
+            },
+            gloves: {
+              base: '공격 속도/스킬 레벨 + 저항 장갑',
+              nice: '치명타 피해, 생명력',
+              must: [
+                { key: 'eleResSum', label: '원소 저항 합계', min: 25, unit: '%' },
+                { key: 'ehpStat', label: '생명력+보호막 합', min: 50, unit: '' }
+              ]
+            },
+            boots: {
+              base: '이동 속도 25%+ 장화',
+              nice: '생명력, 카오스 저항',
+              must: [
+                { key: 'moveSpd', label: '이동 속도', min: 25, unit: '%' },
+                { key: 'eleResSum', label: '원소 저항 합계', min: 30, unit: '%' }
+              ]
+            },
+            amulet: {
+              base: '정신력 + 저항/능력치 목걸이',
+              nice: '스킬 레벨, 치명타',
+              must: [
+                { key: 'spirit', label: '정신력 +', min: 25, unit: '' },
+                { key: 'eleResSum', label: '원소 저항 합계', min: 25, unit: '%' }
+              ]
+            },
+            ring1: {
+              base: '원소 저항 + 생명력 반지',
+              nice: '플랫 피해, 능력치',
+              must: [
+                { key: 'eleResSum', label: '원소 저항 합계', min: 35, unit: '%' }
+              ]
+            },
+            ring2: {
+              base: '원소 저항 + 생명력 반지',
+              nice: '카오스 저항, 능력치',
+              must: [
+                { key: 'eleResSum', label: '원소 저항 합계', min: 35, unit: '%' }
+              ]
+            },
+            belt: {
+              base: '생명력 + 원소 저항 허리띠',
+              nice: '힘, 카오스 저항',
+              must: [
+                { key: 'life', label: '최대 생명력', min: 60, unit: '' },
+                { key: 'eleResSum', label: '원소 저항 합계', min: 35, unit: '%' }
+              ]
+            }
+          }
+        }
+      };
+
+      function getCheckValue(item, key) {
+        if (!item) return 0;
+        if (key === 'eleResSum') return (item.fireRes || 0) + (item.coldRes || 0) + (item.lightRes || 0);
+        if (key === 'totalDps') return Number(((item.eleDps || 0) + (item.physDps || 0)).toFixed(1));
+        if (key === 'ehpStat') return (item.life || 0) + (item.es || 0);
+        return Number(item[key] || 0);
+      }
+
+      // Scale build must-have stat thresholds automatically based on character level (baseline = Lv.67)
+      function getLevelScaledTarget(mustDef, level) {
+        const lv = Math.max(1, Math.min(100, Number(level) || 67));
+        const base = Number(mustDef.min) || 0;
+        const k = mustDef.key;
+
+        if (k === 'eleDps' || k === 'physDps' || k === 'totalDps') {
+          let mult = 1;
+          if (lv <= 15) mult = 0.14;
+          else if (lv <= 30) mult = 0.14 + (lv - 15) * (0.20 / 15);
+          else if (lv <= 50) mult = 0.34 + (lv - 30) * (0.34 / 20);
+          else if (lv <= 67) mult = 0.68 + (lv - 50) * (0.32 / 17);
+          else if (lv <= 82) mult = 1.0 + (lv - 67) * (0.35 / 15);
+          else mult = 1.35 + (lv - 82) * (0.25 / 18);
+          return Math.max(10, Math.round((base * mult) / 5) * 5);
+        }
+        if (k === 'life' || k === 'es' || k === 'eva' || k === 'ehpStat' || k === 'flatEle') {
+          let mult = 1;
+          if (lv <= 20) mult = 0.25;
+          else if (lv <= 45) mult = 0.25 + (lv - 20) * (0.40 / 25);
+          else if (lv <= 67) mult = 0.65 + (lv - 45) * (0.35 / 22);
+          else if (lv <= 85) mult = 1.0 + (lv - 67) * (0.30 / 18);
+          else mult = 1.30 + (lv - 85) * (0.15 / 15);
+          const step = (k === 'eva' || k === 'es' || k === 'ehpStat') ? 10 : 5;
+          return Math.max(5, Math.round((base * mult) / step) * step);
+        }
+        if (k === 'eleResSum') {
+          if (lv < 25) return Math.round((base * 0.40) / 5) * 5;
+          if (lv < 45) return Math.round((base * 0.70) / 5) * 5;
+          if (lv < 60) return Math.round((base * 0.85) / 5) * 5;
+          if (lv <= 75) return base;
+          return Math.min(75, Math.round((base * 1.15) / 5) * 5);
+        }
+        if (k === 'moveSpd') {
+          if (lv < 25) return 10;
+          if (lv < 45) return 15;
+          if (lv < 60) return 20;
+          if (lv < 80) return base;
+          return Math.max(base, 30);
+        }
+        if (k === 'atkSpd') {
+          if (lv < 35) return Math.max(5, Math.round(base * 0.6));
+          if (lv < 60) return Math.max(8, Math.round(base * 0.8));
+          if (lv >= 80) return Math.round(base * 1.25);
+          return base;
+        }
+        if (k === 'skillLvl') {
+          if (lv < 35) return Math.max(1, base - 1);
+          if (lv >= 80) return base + 1;
+          return base;
+        }
+        if (k === 'spirit') {
+          if (lv < 35) return Math.max(15, Math.round((base * 0.55) / 5) * 5);
+          if (lv < 55) return Math.max(20, Math.round((base * 0.80) / 5) * 5);
+          if (lv >= 80) return Math.round((base * 1.2) / 5) * 5;
+          return base;
+        }
+        if (k === 'critChance') {
+          if (lv < 40) return Math.max(6, Number((base * 0.75).toFixed(1)));
+          if (lv >= 80) return Number((base * 1.1).toFixed(1));
+          return base;
+        }
+        return base; // aps etc.
+      }
+
       const WEIGHT_META = [
         { key: 'eleDps', label: '무기 원소 DPS (1당)', max: 3, step: 0.1 },
         { key: 'physDps', label: '무기 물리 DPS (1당)', max: 3, step: 0.1 },
@@ -817,7 +1273,7 @@
       function emptyItem(name = '') {
         return {
           name, reqLvl: 0, reqStr: 0, reqDex: 0, reqInt: 0,
-          eleDps: 0, physDps: 0, critChance: 0, aps: 0,
+          eleDps: 0, physDps: 0, fireDps: 0, coldDps: 0, lightDps: 0, critChance: 0, aps: 0,
           skillLvl: 0, atkSpd: 0, critMulti: 0, spirit: 0, moveSpd: 0, flatEle: 0,
           life: 0, es: 0, eva: 0,
           fireRes: 0, coldRes: 0, lightRes: 0, chaosRes: 0,
@@ -837,6 +1293,7 @@
           character: {
             name: 'Soju_Dad',
             className: '몽크 · 마셜 아티스트',
+            buildName: '기름 포화 (마셜 아티스트)',
             level: 67,
             str: 87,
             dex: 71,
@@ -964,7 +1421,7 @@
             id,
             preset: s.preset || 'oil_barrage',
             weights: { ...(s.weights || PRESETS.oil_barrage.weights) },
-            character: { className: '몽크 · 마셜 아티스트', ...(s.character || defaultState().character) },
+            character: { className: '몽크 · 마셜 아티스트', buildName: PRESETS[s.preset || 'oil_barrage']?.label || '기름 포화 (마셜 아티스트)', ...(s.character || defaultState().character) },
             equipped: JSON.parse(JSON.stringify(s.equipped || defaultState().equipped))
           }];
           s.activeCharId = id;
@@ -1093,15 +1550,18 @@
           }
           if (nameParts.length) item.name = nameParts.join(' ');
         }
-        // Strip ornate gold border OCR noise (e.g. "(£36, AMEE 5 PREY \ 단단한 가면 57") when Korean name is present
+        // Strip ornate gold border OCR noise (e.g. "(£36, AMEE 5 PREY \ 단단한 가면 57" or "째 시신의 놈 단단한 가면")
         if (item.name && /[가-힣]{2,}/.test(item.name)) {
           const korOnly = item.name.match(/[가-힣][가-힣\s'·-]*[가-힣]/g);
           if (korOnly && korOnly.length) {
             item.name = korOnly.join(' ').replace(/\s+/g, ' ').trim();
           }
+          // Remove stray single-syllable OCR artifact at start (e.g. "째 시신의 돔" -> "시신의 돔")
+          item.name = item.name.replace(/^[가-힣]\s+(?=[가-힣]{2,}\s+[가-힣]+)/, '').trim();
         }
 
         let physAvg = 0, eleAvg = 0;
+        let fireAvg = 0, coldAvg = 0, lightAvg = 0;
         let directPhysDps = 0, directEleDps = 0;
         let aps = 0;
 
@@ -1123,7 +1583,18 @@
           }
           if (!/추가/.test(line) && /(?:원소피해|화염피해|냉기피해|번개피해)[:\s]+\d+\s*-\s*\d+/.test(line)) {
             const ranges = [...line.matchAll(/(\d+)\s*-\s*(\d+)/g)];
-            ranges.forEach(r => { eleAvg += (Number(r[1]) + Number(r[2])) / 2; });
+            if (/화염피해/.test(line) && ranges[0]) {
+              const a = (Number(ranges[0][1]) + Number(ranges[0][2])) / 2;
+              fireAvg += a; eleAvg += a;
+            } else if (/냉기피해/.test(line) && ranges[0]) {
+              const a = (Number(ranges[0][1]) + Number(ranges[0][2])) / 2;
+              coldAvg += a; eleAvg += a;
+            } else if (/번개피해/.test(line) && ranges[0]) {
+              const a = (Number(ranges[0][1]) + Number(ranges[0][2])) / 2;
+              lightAvg += a; eleAvg += a;
+            } else {
+              ranges.forEach(r => { eleAvg += (Number(r[1]) + Number(r[2])) / 2; });
+            }
             parsedCount++;
             continue;
           }
@@ -1140,12 +1611,12 @@
           }
 
           // Armor base defenses (top summary line already includes local flat/% mods; ignore "+N" or "% 증가")
-          if (!/%/.test(line) && !/\+/.test(line) && (m = line.match(/에너지보호[막악먹][:\s.,]+(\d+)/))) {
+          if (!/%/.test(line) && !/\+/.test(line) && (m = line.match(/에너지보호[막악먹믹][:\s.,]+(\d+)/))) {
             item.es = Math.max(item.es, Number(m[1]));
             parsedCount++;
             continue;
           }
-          if (!/%/.test(line) && !/\+/.test(line) && (m = line.match(/[회희][피파][:\s.,]+(\d+)/))) {
+          if (!/%/.test(line) && !/\+/.test(line) && (m = line.match(/[회희화뢰죄휘][피파미비리][:\s.,]+(\d+)/))) {
             item.eva = Math.max(item.eva, Number(m[1]));
             parsedCount++;
             continue;
@@ -1175,15 +1646,21 @@
           if ((m = line.match(/치명타피해보너스\s*\+?(\d+)%?/))) { item.critMulti += Number(m[1]); parsedCount++; }
           if ((m = line.match(/스킬레벨\s*\+?(\d+)/))) { item.skillLvl += Number(m[1]); parsedCount++; }
 
-          // Resistances
+          // Resistances (with OCR sanity guard: single mod in PoE2 is <= 60%; e.g. "+38%" misread as "+389%" -> 38)
+          const sanitizeResVal = (rawNum) => {
+            const n = Number(rawNum);
+            if (!Number.isFinite(n)) return 0;
+            if (n > 80 && n < 1000) return Math.floor(n / 10);
+            return Math.min(n, 80);
+          };
           if ((m = line.match(/모든원소저[가-힣]\s*\+?(\d+)%?/))) {
-            const v = Number(m[1]);
+            const v = sanitizeResVal(m[1]);
             item.fireRes += v; item.coldRes += v; item.lightRes += v; parsedCount++;
           } else {
-            if ((m = line.match(/화염저[가-힣]\s*\+?(\d+)%?/))) { item.fireRes += Number(m[1]); parsedCount++; }
-            if ((m = line.match(/냉기저[가-힣]\s*\+?(\d+)%?/))) { item.coldRes += Number(m[1]); parsedCount++; }
-            if ((m = line.match(/번개저[가-힣]\s*\+?(\d+)%?/))) { item.lightRes += Number(m[1]); parsedCount++; }
-            if ((m = line.match(/카오스저[가-힣]\s*\+?(\d+)%?/))) { item.chaosRes += Number(m[1]); parsedCount++; }
+            if ((m = line.match(/화염저[가-힣]\s*\+?(\d+)%?/))) { item.fireRes += sanitizeResVal(m[1]); parsedCount++; }
+            if ((m = line.match(/냉기저[가-힣]\s*\+?(\d+)%?/))) { item.coldRes += sanitizeResVal(m[1]); parsedCount++; }
+            if ((m = line.match(/번개저[가-힣]\s*\+?(\d+)%?/))) { item.lightRes += sanitizeResVal(m[1]); parsedCount++; }
+            if ((m = line.match(/카오스저[가-힣]\s*\+?(\d+)%?/))) { item.chaosRes += sanitizeResVal(m[1]); parsedCount++; }
           }
 
           // Attributes
@@ -1207,8 +1684,11 @@
         let apsFallback = false;
         if (directPhysDps > 0) item.physDps = directPhysDps;
         if (directEleDps > 0) item.eleDps = directEleDps;
+        const effAps = aps > 0 ? aps : 1.25;
+        if (fireAvg > 0) item.fireDps = Number((fireAvg * effAps).toFixed(1));
+        if (coldAvg > 0) item.coldDps = Number((coldAvg * effAps).toFixed(1));
+        if (lightAvg > 0) item.lightDps = Number((lightAvg * effAps).toFixed(1));
         if ((physAvg > 0 || eleAvg > 0) && item.physDps === 0 && item.eleDps === 0) {
-          const effAps = aps > 0 ? aps : 1.25;
           if (aps === 0) { item.aps = effAps; apsFallback = true; }
           if (physAvg > 0) item.physDps = Number((physAvg * effAps).toFixed(1));
           if (eleAvg > 0) item.eleDps = Number((eleAvg * effAps).toFixed(1));
@@ -1250,6 +1730,7 @@
           <div class="flex items-center gap-2">
             <span class="font-extrabold text-amber-300 text-sm">${escapeHtml(c.name || '내 캐릭터')}</span>
             ${c.className ? `<span class="text-[11px] text-slate-400 hidden md:inline">${escapeHtml(c.className)}</span>` : ''}
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-amber-200 hidden sm:inline">빌드: ${escapeHtml(c.buildName || PRESETS[state.preset]?.label || '기본 빌드')}</span>
             <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-semibold">Lv.${c.level}</span>
             <span class="text-slate-400">힘 <b class="text-slate-100">${c.str}</b> · 민 <b class="text-slate-100">${c.dex}</b> · 지 <b class="text-slate-100">${c.int}</b></span>
           </div>
@@ -1300,7 +1781,7 @@
       function syncCandidateToInputs() {
         const fields = [
           'name', 'reqLvl', 'reqStr', 'reqDex', 'reqInt',
-          'eleDps', 'physDps', 'critChance', 'aps',
+          'eleDps', 'physDps', 'fireDps', 'coldDps', 'lightDps', 'critChance', 'aps',
           'skillLvl', 'atkSpd', 'critMulti', 'spirit', 'moveSpd', 'flatEle',
           'life', 'es', 'eva', 'fireRes', 'coldRes', 'lightRes', 'chaosRes',
           'addStr', 'addDex', 'addInt'
@@ -1314,7 +1795,7 @@
       function readCandidateFromInputs() {
         const numFields = [
           'reqLvl', 'reqStr', 'reqDex', 'reqInt',
-          'eleDps', 'physDps', 'critChance', 'aps',
+          'eleDps', 'physDps', 'fireDps', 'coldDps', 'lightDps', 'critChance', 'aps',
           'skillLvl', 'atkSpd', 'critMulti', 'spirit', 'moveSpd', 'flatEle',
           'life', 'es', 'eva', 'fireRes', 'coldRes', 'lightRes', 'chaosRes',
           'addStr', 'addDex', 'addInt'
@@ -1472,6 +1953,48 @@
           ${alertItems.length ? `<ul class="mt-3 rounded-xl bg-slate-950/70 border border-slate-800 p-2.5 space-y-1 text-xs">${alertItems.join('')}</ul>` : ''}
         `;
 
+        // Build Must-Have Checklist Card for current slot
+        const buildCheckCard = document.getElementById('buildCheckCard');
+        if (buildCheckCard) {
+          const guide = BUILD_GUIDES[state.preset] || BUILD_GUIDES.balanced;
+          const slotGuide = guide.slots[slotId];
+          if (slotGuide) {
+            const charLv = state.character.level || 67;
+            const passedCand = slotGuide.must.filter(m => getCheckValue(cand, m.key) >= getLevelScaledTarget(m, charLv)).length;
+            const totalMust = slotGuide.must.length;
+            buildCheckCard.innerHTML = `
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <div>
+                  <h3 class="text-xs font-bold text-amber-300">빌드 필수 옵션 체크 (${escapeHtml(state.character.buildName || PRESETS[state.preset]?.label || '기본')} · ${slotMeta.label} · <span class="text-sky-300">Lv.${charLv} 기준</span>)</h3>
+                  <div class="text-[11px] text-slate-400">추천 베이스: <b class="text-slate-200">${escapeHtml(slotGuide.base)}</b></div>
+                </div>
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${passedCand === totalMust ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-amber-500/15 text-amber-200 border border-amber-500/35'}">후보템 ${passedCand}/${totalMust} 충족</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${slotGuide.must.map(m => {
+                  const target = getLevelScaledTarget(m, charLv);
+                  const curVal = getCheckValue(cur, m.key);
+                  const candVal = getCheckValue(cand, m.key);
+                  const ok = candVal >= target;
+                  const partial = !ok && candVal > 0;
+                  const badge = ok
+                    ? '<span class="text-emerald-300 font-bold">✓ 충족</span>'
+                    : (partial ? '<span class="text-amber-300 font-bold">△ 미달</span>' : '<span class="text-rose-400 font-bold">✕ 없음</span>');
+                  return `
+                    <div class="subcard rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 text-xs">
+                      <div class="min-w-0">
+                        <div class="font-semibold text-slate-200 truncate">${escapeHtml(m.label)} <span class="text-[10px] text-sky-300">(Lv.${charLv} 목표 ${target}${m.unit}+)</span></div>
+                        <div class="text-[10px] text-slate-400">현재 ${curVal}${m.unit} → 후보 <b class="${ok ? 'text-emerald-300' : 'text-slate-100'}">${candVal}${m.unit}</b></div>
+                      </div>
+                      <div class="text-[11px] shrink-0">${badge}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `;
+          }
+        }
+
         // Diff Table
         document.getElementById('thCurrentName').textContent = cur.name || '현재 착용';
         document.getElementById('thCandidateName').textContent = cand.name || '주운 아이템';
@@ -1480,7 +2003,10 @@
         if (slotId === 'weapon') {
           const curTotal = Number(((cur.eleDps || 0) + (cur.physDps || 0)).toFixed(1));
           const candTotal = Number(((cand.eleDps || 0) + (cand.physDps || 0)).toFixed(1));
-          rows.push(['원소 DPS', cur.eleDps || 0, cand.eleDps || 0, '']);
+          rows.push(['원소 DPS 합계', cur.eleDps || 0, cand.eleDps || 0, '']);
+          rows.push(['화염 DPS', cur.fireDps || 0, cand.fireDps || 0, '']);
+          rows.push(['냉기 DPS', cur.coldDps || 0, cand.coldDps || 0, '']);
+          rows.push(['번개 DPS', cur.lightDps || 0, cand.lightDps || 0, '']);
           rows.push(['물리 DPS', cur.physDps || 0, cand.physDps || 0, '']);
           rows.push(['총 DPS (원소+물리)', curTotal, candTotal, '']);
           rows.push(['치명타 명중 확률', cur.critChance || 0, cand.critChance || 0, '%']);
@@ -1578,8 +2104,11 @@
           ['name', '아이템 이름', 'text', 'col-span-2 sm:col-span-3'],
           ['reqLvl', '요구 레벨', 'number', ''],
           ...(slotMeta.isWeapon ? [
-            ['eleDps', '원소 DPS', 'number', ''],
+            ['eleDps', '원소 DPS 합계', 'number', ''],
             ['physDps', '물리 DPS', 'number', ''],
+            ['fireDps', '화염 DPS', 'number', ''],
+            ['coldDps', '냉기 DPS', 'number', ''],
+            ['lightDps', '번개 DPS', 'number', ''],
             ['critChance', '치명타 확률(%)', 'number', ''],
             ['aps', '초당 공격 횟수', 'number', '']
           ] : []),
@@ -1613,7 +2142,7 @@
       // TAB 3: Character & Weights
       function renderCharacterTab() {
         const c = state.character;
-        ['name', 'className', 'level', 'str', 'dex', 'int', 'life', 'es', 'spirit', 'fireRes', 'coldRes', 'lightRes', 'chaosRes'].forEach(k => {
+        ['name', 'className', 'buildName', 'level', 'str', 'dex', 'int', 'life', 'es', 'spirit', 'fireRes', 'coldRes', 'lightRes', 'chaosRes'].forEach(k => {
           const el = document.getElementById('ch_' + k);
           if (el) el.value = c[k] ?? '';
         });
@@ -1652,12 +2181,107 @@
         document.querySelectorAll('[data-tab]').forEach(b => {
           b.classList.toggle('active', b.dataset.tab === tabId);
         });
-        ['compare', 'equipped', 'character', 'price'].forEach(id => {
+        ['compare', 'equipped', 'character', 'price', 'build'].forEach(id => {
           document.getElementById('tab-' + id).classList.toggle('hidden', id !== tabId);
         });
         if (tabId === 'equipped') { renderEquippedList(); renderEquippedEditor(); }
         if (tabId === 'character') renderCharacterTab();
         if (tabId === 'price') renderPriceResult();
+        if (tabId === 'build') renderBuildGuideTab();
+      }
+
+      function renderBuildGuideTab(overridePreset) {
+        const presetKey = overridePreset || state.preset || 'balanced';
+        const guide = BUILD_GUIDES[presetKey] || BUILD_GUIDES.balanced;
+        const sw = document.getElementById('buildGuidePresetSwitch');
+        if (sw) sw.value = presetKey;
+        const charLv = state.character.level || 67;
+        const charBuild = state.character.buildName || guide.title;
+        document.getElementById('buildGuideTitle').textContent = `${charBuild} · 부위별 추천 & 필수 옵션 (Lv.${charLv} 기준 자동 조정)`;
+        document.getElementById('buildGuideDesc').textContent = `${guide.desc} (캐릭터 레벨을 바꾸면 모든 목표 수치가 자동으로 재계산됩니다.)`;
+
+        let totalChecks = 0, totalPassed = 0;
+        const cardsHtml = SLOTS.map(slotMeta => {
+          const sg = guide.slots[slotMeta.id];
+          const eq = state.equipped[slotMeta.id] || emptyItem();
+          if (!sg) return '';
+          let slotPass = 0;
+          const mustRows = sg.must.map(m => {
+            totalChecks++;
+            const target = getLevelScaledTarget(m, charLv);
+            const val = getCheckValue(eq, m.key);
+            const ok = val >= target;
+            const partial = !ok && val > 0;
+            if (ok) { totalPassed++; slotPass++; }
+            const statusCls = ok ? 'text-emerald-300' : (partial ? 'text-amber-300' : 'text-rose-400');
+            const icon = ok ? '✓' : (partial ? '△' : '✕');
+            return `
+              <li class="flex items-center justify-between gap-2 text-xs py-1 border-b border-slate-800/60 last:border-b-0">
+                <span class="${statusCls} font-semibold truncate">${icon} ${escapeHtml(m.label)} <span class="text-[10px] text-sky-300">(${target}${m.unit}+)</span></span>
+                <span class="font-mono text-[11px] shrink-0 ${ok ? 'text-emerald-300 font-bold' : 'text-slate-300'}">${val}${m.unit}</span>
+              </li>
+            `;
+          }).join('');
+          const allOk = slotPass === sg.must.length;
+          return `
+            <div class="panel rounded-2xl p-4 flex flex-col justify-between gap-3 ${allOk ? 'border-emerald-500/40' : ''}">
+              <div class="space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="text-sm font-extrabold text-white">${slotMeta.label}</div>
+                    <div class="text-[11px] text-slate-400 truncate">착용: ${escapeHtml(eq.name || '비어 있음')}</div>
+                  </div>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${allOk ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-amber-200 border border-slate-700'}">${slotPass}/${sg.must.length}</span>
+                </div>
+                <div class="subcard rounded-xl p-2.5 text-[11px]">
+                  <div class="text-amber-300 font-bold mb-0.5">추천 베이스</div>
+                  <div class="text-slate-200 leading-snug">${escapeHtml(sg.base)}</div>
+                </div>
+                <div>
+                  <div class="text-[11px] font-bold text-slate-300 mb-1">필수 체크 옵션</div>
+                  <ul>${mustRows}</ul>
+                </div>
+                <div class="text-[11px] text-slate-400"><b class="text-sky-300">보조 추천:</b> ${escapeHtml(sg.nice)}</div>
+              </div>
+              <div class="flex gap-2 pt-1">
+                <button type="button" data-go-compare="${slotMeta.id}" class="flex-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 transition">이 부위 비교</button>
+                <button type="button" data-go-edit="${slotMeta.id}" class="flex-1 rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 transition">착용 장비 수정</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const grid = document.getElementById('buildGuideGrid');
+        if (grid) {
+          grid.innerHTML = cardsHtml;
+          grid.querySelectorAll('[data-go-compare]').forEach(b => {
+            b.addEventListener('click', () => {
+              state.activeSlot = b.dataset.goCompare;
+              saveState();
+              renderCompareSlotBar();
+              toggleWeaponFields();
+              renderComparison();
+              switchTab('compare');
+            });
+          });
+          grid.querySelectorAll('[data-go-edit]').forEach(b => {
+            b.addEventListener('click', () => {
+              state.editSlot = b.dataset.goEdit;
+              saveState();
+              switchTab('equipped');
+            });
+          });
+        }
+        const badge = document.getElementById('buildCompletionBadge');
+        if (badge) {
+          badge.textContent = `전체 ${totalPassed}/${totalChecks} 충족`;
+          badge.className = `text-[11px] font-bold px-2.5 py-0.5 rounded-full ${totalPassed === totalChecks ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-300' : 'bg-amber-500/15 border border-amber-500/35 text-amber-200'}`;
+        }
+      }
+
+      const buildSw = document.getElementById('buildGuidePresetSwitch');
+      if (buildSw) {
+        buildSw.addEventListener('change', () => renderBuildGuideTab(buildSw.value));
       }
 
       // Bind global events
@@ -1822,6 +2446,7 @@
         const c = state.character;
         c.name = document.getElementById('ch_name').value.trim() || '내 캐릭터';
         c.className = document.getElementById('ch_className').value.trim();
+        c.buildName = document.getElementById('ch_buildName').value.trim() || PRESETS[state.preset]?.label || '기본 빌드';
         ['level', 'str', 'dex', 'int', 'life', 'es', 'spirit', 'fireRes', 'coldRes', 'lightRes', 'chaosRes'].forEach(k => {
           c[k] = Number(document.getElementById('ch_' + k).value) || 0;
         });
@@ -1906,13 +2531,18 @@
           img.onload = () => {
             // Upscale small cropped PoE2 tooltips sharply (2.5x for < 600px width)
             const scale = img.width < 600 ? 2.5 : (img.width < 900 ? 2 : 1.5);
+            const pad = 28;
+            const drawW = Math.round(img.width * scale);
+            const drawH = Math.round(img.height * scale);
             const canvas = document.createElement('canvas');
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
+            canvas.width = drawW + pad * 2;
+            canvas.height = drawH + pad * 2;
             const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = 'high';
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, pad, pad, drawW, drawH);
 
             const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
             const d = imgData.data;
@@ -1924,11 +2554,20 @@
             const isDarkBg = avgMax < 140;
 
             for (let i = 0; i < d.length; i += 4) {
-              // Max-channel brightness preserves PoE2 blue (#8888ff) mods & gold titles instead of crushing blue!
-              let v = Math.max(d[i], d[i + 1], d[i + 2]);
-              if (isDarkBg) v = 255 - v; // dark tooltip -> crisp black text on white background
-              // Strong contrast curve to cleanly separate translucent game background from tooltip text
-              v = Math.max(0, Math.min(255, (v - 135) * 2.1 + 135));
+              // Max-channel brightness preserves PoE2 blue (#8888ff) mods & gold titles
+              const mx = Math.max(d[i], d[i + 1], d[i + 2]);
+              let v;
+              if (isDarkBg) {
+                // Suppress dim translucent game background (< 95) cleanly to white; boost tooltip text (>= 115)
+                if (mx < 92) {
+                  v = 255;
+                } else {
+                  v = 255 - mx;
+                  v = Math.max(0, Math.min(255, (v - 125) * 2.4 + 125));
+                }
+              } else {
+                v = Math.max(0, Math.min(255, (mx - 135) * 2.1 + 135));
+              }
               d[i] = d[i + 1] = d[i + 2] = v;
             }
             ctx.putImageData(imgData, 0, 0);
@@ -2589,6 +3228,7 @@
         renderEquippedList();
         renderEquippedEditor();
         renderCharacterTab();
+        if (currentTab === 'build') renderBuildGuideTab();
       }
 
       function renderCharSwitcher() {
@@ -2608,7 +3248,7 @@
           const borderCls = isActive
             ? 'border-amber-400 bg-amber-500/10'
             : 'border-slate-800 bg-slate-900/60 hover:border-slate-600';
-          const presetLabel = PRESETS[p.preset]?.label || '사용자 설정';
+          const presetLabel = p.character.buildName || PRESETS[p.preset]?.label || '사용자 설정';
           return `
             <div class="rounded-xl border ${borderCls} p-3 flex flex-col justify-between gap-2.5 transition">
               <div class="flex items-start justify-between gap-2">
@@ -2681,6 +3321,7 @@
       document.getElementById('openNewCharBtn').addEventListener('click', () => {
         document.getElementById('nc_name').value = '';
         document.getElementById('nc_class').value = '';
+        document.getElementById('nc_buildName').value = '';
         document.getElementById('nc_level').value = 1;
         document.getElementById('nc_preset').value = 'balanced';
         newCharModal.classList.remove('hidden');
@@ -2702,6 +3343,7 @@
         const className = document.getElementById('nc_class').value.trim();
         const level = Math.max(1, Math.min(100, Number(document.getElementById('nc_level').value) || 1));
         const preset = document.getElementById('nc_preset').value || 'balanced';
+        const buildName = document.getElementById('nc_buildName').value.trim() || PRESETS[preset]?.label || '기본 빌드';
 
         const freshEquipped = {};
         SLOTS.forEach(s => { freshEquipped[s.id] = emptyItem(); });
@@ -2711,7 +3353,7 @@
           preset,
           weights: { ...PRESETS[preset].weights },
           character: {
-            name, className, level,
+            name, className, buildName, level,
             str: 20, dex: 20, int: 20,
             life: 200, es: 0, spirit: 30,
             fireRes: 0, coldRes: 0, lightRes: 0, chaosRes: 0
