@@ -1,0 +1,1757 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PoE2 아이템 비교기 · 내 캐릭터 맞춤 파밍 판독기</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #0b0f17;
+      --bg-panel: #131a26;
+      --bg-card: #192233;
+      --border-subtle: #28354d;
+      --gold: #e5b869;
+      --gold-dim: #a88342;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #172033 0%, #0b0f17 55%);
+      color: #e6edf7;
+      min-height: 100vh;
+    }
+    .panel {
+      background: rgba(19, 26, 38, 0.92);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    .subcard {
+      background: rgba(25, 34, 51, 0.85);
+      border: 1px solid #26344c;
+    }
+    .gold-text { color: var(--gold); }
+    .input-dark {
+      background: #0e1420;
+      border: 1px solid #2d3c57;
+      color: #f1f5f9;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input-dark:focus {
+      outline: none;
+      border-color: #e5b869;
+      box-shadow: 0 0 0 2px rgba(229, 184, 105, 0.2);
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(229, 184, 105, 0.22), rgba(229, 184, 105, 0.08));
+      border-color: #e5b869;
+      color: #fde68a;
+    }
+    .slot-pill.active {
+      background: rgba(229, 184, 105, 0.18);
+      border-color: #e5b869;
+      color: #fde68a;
+    }
+    .toast-enter {
+      animation: toastSlide 0.22s ease-out;
+    }
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Custom thin scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0e1420; }
+    ::-webkit-scrollbar-thumb { background: #334563; border-radius: 999px; }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-500/30 selection:text-amber-100">
+  <!-- Toast Container -->
+  <div id="toastBox" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Import/Export Modal -->
+  <div id="backupModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+    <div class="panel w-full max-w-xl rounded-2xl p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold gold-text">데이터 백업 · 불러오기 (JSON)</h3>
+        <button id="closeBackupBtn" type="button" class="rounded-lg px-2.5 py-1 text-xs text-slate-400 hover:bg-slate-800 hover:text-white">닫기</button>
+      </div>
+      <p class="text-xs text-slate-400 mb-3">다른 PC나 브라우저로 옮길 때 아래 JSON을 복사해 저장하거나, 저장해 둔 JSON을 붙여넣어 복원할 수 있습니다.</p>
+      <textarea id="backupTextarea" rows="8" class="input-dark w-full rounded-xl p-3 font-mono text-xs mb-3" placeholder="JSON 데이터가 여기에 표시됩니다..."></textarea>
+      <div class="flex flex-wrap gap-2 justify-end">
+        <button id="copyBackupBtn" type="button" class="rounded-lg bg-slate-700 hover:bg-slate-600 px-3.5 py-2 text-xs font-semibold text-white">JSON 복사</button>
+        <button id="applyBackupBtn" type="button" class="rounded-lg bg-amber-500 hover:bg-amber-400 px-3.5 py-2 text-xs font-bold text-slate-950">이 데이터로 복원</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="border-b border-slate-800/80 bg-[#0d1320]/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400/25 to-amber-700/20 border border-amber-400/40 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
+            PoE2 아이템 비교기
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300">1.0 대응</span>
+          </h1>
+          <p class="text-xs text-slate-400 hidden sm:block">스크린샷 캡쳐 업로드(OCR) · 인게임 Ctrl+C 붙여넣기로 즉시 비교 · GitHub Pages 단일 파일 지원</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <select id="presetSelect" aria-label="빌드 평가 기준 선택" class="input-dark rounded-lg px-2.5 py-1.5 text-xs font-semibold text-amber-200">
+          <option value="oil_barrage">평가 기준: 기름 포화 (마셜 아티스트)</option>
+          <option value="phys_melee">평가 기준: 물리 근접 / 치명타</option>
+          <option value="es_caster">평가 기준: 에너지 보호막 / 주문</option>
+          <option value="balanced">평가 기준: 범용 밸런스</option>
+        </select>
+        <button id="openBackupBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition">백업/복원</button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-4 pb-2.5 flex gap-2 overflow-x-auto">
+      <button type="button" data-tab="compare" class="tab-btn active shrink-0 rounded-xl border border-slate-700/80 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-300 transition">
+        1. 파밍템 즉시 비교
+      </button>
+      <button type="button" data-tab="equipped" class="tab-btn shrink-0 rounded-xl border border-slate-700/80 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-300 transition">
+        2. 내 착용 장비 관리 (9부위)
+      </button>
+      <button type="button" data-tab="character" class="tab-btn shrink-0 rounded-xl border border-slate-700/80 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-300 transition">
+        3. 내 캐릭터 스탯 · 가중치
+      </button>
+    </div>
+  </header>
+
+  <!-- Live Character Summary Strip -->
+  <div class="max-w-7xl mx-auto px-4 pt-3">
+    <div id="charSummaryStrip" class="subcard rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 text-xs">
+      <!-- Populated by JS -->
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 py-4 pb-12">
+
+    <!-- TAB 1: COMPARE -->
+    <section id="tab-compare" class="space-y-4">
+      <!-- Slot Selector Bar -->
+      <div class="panel rounded-2xl p-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <span class="text-xs font-bold text-slate-300">비교할 부위 선택 <span class="text-slate-500 font-normal">(Ctrl+C 텍스트 붙여넣기 시 부위 자동 감지)</span></span>
+          <div class="flex flex-wrap gap-1.5">
+            <span class="text-[11px] text-slate-400 self-center mr-1">테스트 샘플:</span>
+            <button type="button" data-sample="talisman_up" class="rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 transition">상급 부적 샘플</button>
+            <button type="button" data-sample="body_trap" class="rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 px-2.5 py-1 text-[11px] font-semibold text-amber-300 transition">저항 깨지는 갑옷 샘플</button>
+            <button type="button" data-sample="gloves_req" class="rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 px-2.5 py-1 text-[11px] font-semibold text-rose-300 transition">스탯 부족 장갑 샘플</button>
+          </div>
+        </div>
+        <div id="compareSlotBar" class="flex flex-wrap gap-1.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Input + Verdict Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Left: Candidate Item Input (5 cols) -->
+        <div class="lg:col-span-5 panel rounded-2xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold gold-text flex items-center gap-1.5">
+              <span>주운 아이템 / 거래소 매물 입력</span>
+            </h2>
+            <button id="clearCandidateBtn" type="button" class="text-xs text-slate-400 hover:text-rose-300 transition">입력 초기화</button>
+          </div>
+
+          <!-- Screenshot Capture Upload / Paste (OCR) -->
+          <div id="imgDropZone" class="rounded-xl border-2 border-dashed border-slate-700 hover:border-amber-400/70 bg-slate-900/60 p-3 transition cursor-pointer">
+            <input id="candidateImgInput" type="file" accept="image/*" class="hidden">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                  </svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-amber-200">아이템 캡쳐 이미지 올리기 (자동 글자 인식)</div>
+                  <div class="text-[11px] text-slate-400">클릭해서 파일 선택 · 드래그 · <kbd class="px-1 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200 font-mono text-[10px]">Win+Shift+S</kbd> 후 <kbd class="px-1 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200 font-mono text-[10px]">Ctrl+V</kbd></div>
+                </div>
+              </div>
+              <button id="pickImgBtn" type="button" class="rounded-lg bg-slate-700 hover:bg-slate-600 px-2.5 py-1.5 text-[11px] font-semibold text-white shrink-0">이미지 선택</button>
+            </div>
+
+            <!-- OCR Progress -->
+            <div id="ocrProgressWrap" class="hidden mt-2.5 space-y-1">
+              <div class="flex items-center justify-between text-[11px]">
+                <span id="ocrStatusText" class="text-amber-300 font-semibold">캡쳐 이미지 글자 인식 준비 중...</span>
+                <span id="ocrPctText" class="text-slate-300 font-mono">0%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                <div id="ocrProgressBar" class="h-full bg-amber-400 transition-all duration-150" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Uploaded Image Preview -->
+            <div id="imgPreviewWrap" class="hidden mt-2.5 pt-2.5 border-t border-slate-800">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[11px] text-slate-400">업로드된 캡쳐 미리보기 (오인식 숫자는 아래 칸에서 바로 수정 가능)</span>
+                <div class="flex gap-1.5">
+                  <button id="rerunOcrBtn" type="button" class="rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 px-2 py-0.5 text-[10px] font-semibold text-amber-200">다시 인식</button>
+                  <button id="removeImgBtn" type="button" class="rounded bg-slate-800 hover:bg-rose-900/60 px-2 py-0.5 text-[10px] text-slate-300 hover:text-rose-200">제거</button>
+                </div>
+              </div>
+              <img id="candidateImgPreview" alt="업로드된 아이템 캡쳐" class="max-h-56 w-auto mx-auto rounded-lg border border-slate-700 object-contain bg-black">
+            </div>
+          </div>
+
+          <!-- Ctrl+V Paste Box -->
+          <div>
+            <label for="candidatePaste" class="block text-xs text-slate-400 mb-1">
+              또는 인게임 <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-amber-200 font-mono text-[10px]">Ctrl+C</kbd> 텍스트 붙여넣기 (캡쳐 OCR 결과도 여기에 표시됨)
+            </label>
+            <textarea id="candidatePaste" rows="5" class="input-dark w-full rounded-xl p-2.5 text-xs leading-relaxed" placeholder="여기에 PoE2 아이템 텍스트를 붙여넣으면 자동으로 수치가 채워집니다.&#10;(또는 아래 칸에 직접 숫자를 입력해도 바로 비교됩니다)"></textarea>
+            <div class="flex items-center justify-between mt-1.5 gap-2">
+              <span id="parseStatus" class="text-[11px] text-slate-400">텍스트를 붙여넣거나 직접 입력하세요.</span>
+              <button id="parseCandidateBtn" type="button" class="rounded-lg bg-amber-500 hover:bg-amber-400 px-3 py-1 text-xs font-bold text-slate-950 transition shrink-0">자동 분석</button>
+            </div>
+          </div>
+
+          <!-- Structured Candidate Fields -->
+          <div class="border-t border-slate-800 pt-3 space-y-2.5">
+            <div class="grid grid-cols-12 gap-2">
+              <div class="col-span-8">
+                <label class="block text-[11px] text-slate-400 mb-0.5">아이템 이름</label>
+                <input id="cand_name" type="text" class="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs" placeholder="예: 공허의 송곳니 가시투성이 부적">
+              </div>
+              <div class="col-span-4">
+                <label class="block text-[11px] text-slate-400 mb-0.5">요구 레벨</label>
+                <input id="cand_reqLvl" type="number" min="0" class="input-dark w-full rounded-lg px-2 py-1.5 text-xs" value="0">
+              </div>
+            </div>
+
+            <!-- Requirements -->
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-0.5">요구 힘</label>
+                <input id="cand_reqStr" type="number" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-0.5">요구 민첩</label>
+                <input id="cand_reqDex" type="number" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-0.5">요구 지능</label>
+                <input id="cand_reqInt" type="number" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+              </div>
+            </div>
+
+            <!-- Weapon Specific Fields -->
+            <div id="candWeaponFields" class="subcard rounded-xl p-2.5 space-y-2">
+              <div class="text-[11px] font-bold text-amber-300">무기 화력 스탯</div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-0.5">원소 DPS (자동/직접)</label>
+                  <input id="cand_eleDps" type="number" step="0.1" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-0.5">물리 DPS</label>
+                  <input id="cand_physDps" type="number" step="0.1" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-0.5">치명타 확률 (%)</label>
+                  <input id="cand_critChance" type="number" step="0.1" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-0.5">초당 공격 횟수</label>
+                  <input id="cand_aps" type="number" step="0.01" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+              </div>
+            </div>
+
+            <!-- Offense & Utility -->
+            <div class="subcard rounded-xl p-2.5 space-y-2">
+              <div class="text-[11px] font-bold text-sky-300">공격 · 유틸 옵션</div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-0.5">스킬 레벨 +</label>
+                  <input id="cand_skillLvl" type="number" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-0.5">공격 속도 (%)</label>
+                  <input id="cand_atkSpd" type="number" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-0.5">치명타 피해 (%)</label>
+                  <input id="cand_critMulti" type="number" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-0.5">정신력 +</label>
+                  <input id="cand_spirit" type="number" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-0.5">이동 속도 (%)</label>
+                  <input id="cand_moveSpd" type="number" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-0.5">플랫 원소합(평균)</label>
+                  <input id="cand_flatEle" type="number" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+              </div>
+            </div>
+
+            <!-- Defense & Resistances -->
+            <div class="subcard rounded-xl p-2.5 space-y-2">
+              <div class="text-[11px] font-bold text-emerald-300">생존 · 저항 · 능력치 보너스</div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-0.5">최대 생명력 +</label>
+                  <input id="cand_life" type="number" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-0.5">에너지 보호막</label>
+                  <input id="cand_es" type="number" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-0.5">회피</label>
+                  <input id="cand_eva" type="number" min="0" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+              </div>
+              <div class="grid grid-cols-4 gap-2">
+                <div>
+                  <label class="block text-[11px] text-orange-300 mb-0.5">화염저항</label>
+                  <input id="cand_fireRes" type="number" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-cyan-300 mb-0.5">냉기저항</label>
+                  <input id="cand_coldRes" type="number" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-yellow-300 mb-0.5">번개저항</label>
+                  <input id="cand_lightRes" type="number" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-purple-300 mb-0.5">카오스저항</label>
+                  <input id="cand_chaosRes" type="number" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-0.5">힘 +</label>
+                  <input id="cand_addStr" type="number" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-0.5">민첩 +</label>
+                  <input id="cand_addDex" type="number" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-0.5">지능 +</label>
+                  <input id="cand_addInt" type="number" class="input-dark w-full rounded-lg px-2 py-1 text-xs" value="0">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Comparison Result Dashboard (7 cols) -->
+        <div class="lg:col-span-7 space-y-4">
+          <!-- Verdict Card -->
+          <div id="verdictCard" class="panel rounded-2xl p-5">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Resistance & Requirement Simulation -->
+          <div id="safetyCard" class="panel rounded-2xl p-4">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Side-by-side Stat Diff Table -->
+          <div class="panel rounded-2xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="text-sm font-bold text-white">상세 수치 비교 (현재 착용 vs 주운 템)</h3>
+              <button id="equipCandidateBtn" type="button" class="rounded-xl bg-emerald-500 hover:bg-emerald-400 px-3.5 py-1.5 text-xs font-bold text-slate-950 transition shadow-lg shadow-emerald-900/30">
+                이 아이템으로 착용 교체
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead>
+                  <tr class="border-b border-slate-700/80 text-slate-400">
+                    <th class="text-left py-2 pr-2 font-semibold">항목</th>
+                    <th id="thCurrentName" class="text-right py-2 px-2 font-semibold">현재 착용</th>
+                    <th id="thCandidateName" class="text-right py-2 px-2 font-semibold text-amber-300">주운 아이템</th>
+                    <th class="text-right py-2 pl-2 font-semibold">변화량</th>
+                  </tr>
+                </thead>
+                <tbody id="diffTableBody" class="divide-y divide-slate-800/70">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: EQUIPPED GEAR MANAGER -->
+    <section id="tab-equipped" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Slot List -->
+        <div class="lg:col-span-4 panel rounded-2xl p-4 space-y-2">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-bold gold-text">내 착용 장비 (9부위)</h2>
+            <span class="text-[11px] text-slate-400">클릭해 수정</span>
+          </div>
+          <div id="equippedList" class="space-y-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Selected Slot Editor -->
+        <div class="lg:col-span-8 panel rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <span id="editSlotBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">무기</span>
+              <h3 id="editSlotTitle" class="text-base font-bold text-white mt-1">현재 착용 장비 편집</h3>
+            </div>
+            <button id="saveEquippedBtn" type="button" class="rounded-xl bg-amber-500 hover:bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 transition">변경사항 저장</button>
+          </div>
+
+          <div>
+            <label for="eqPaste" class="block text-xs text-slate-400 mb-1">인게임에서 내 착용템 <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-amber-200 font-mono text-[10px]">Ctrl+C</kbd> 붙여넣기로 한 번에 등록</label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <textarea id="eqPaste" rows="3" class="input-dark w-full rounded-xl p-2.5 text-xs" placeholder="내 착용 아이템 텍스트를 붙여넣거나 오른쪽 버튼으로 캡쳐 이미지를 올리세요."></textarea>
+              <div class="flex sm:flex-col gap-2 shrink-0">
+                <button id="parseEqBtn" type="button" class="flex-1 rounded-xl bg-slate-700 hover:bg-slate-600 px-3 py-2 text-xs font-semibold text-white">자동 입력</button>
+                <input id="eqImgInput" type="file" accept="image/*" class="hidden">
+                <button id="eqImgBtn" type="button" class="flex-1 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 px-3 py-2 text-xs font-semibold text-amber-200">캡쳐 OCR</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="equippedEditorForm" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CHARACTER & WEIGHTS -->
+    <section id="tab-character" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Character Stats -->
+        <div class="lg:col-span-6 panel rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <h2 class="text-sm font-bold gold-text">내 캐릭터 기본 정보 (현재 착용 상태 기준)</h2>
+            <button id="resetSojuBtn" type="button" class="rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-200 transition">Soju_Dad 기본값 복원</button>
+          </div>
+          <p class="text-xs text-slate-400">게임 내 캐릭터 창(<kbd class="px-1 py-0.5 rounded bg-slate-800 text-slate-200">C</kbd>)에 보이는 현재 수치를 적어두면, 아이템 교체 시 저항 75% 유지 여부와 능력치 요구사항을 정확하게 계산합니다.</p>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div class="col-span-2">
+              <label class="block text-[11px] text-slate-400 mb-1">캐릭터 이름</label>
+              <input id="ch_name" type="text" class="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs">
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">캐릭터 레벨</label>
+              <input id="ch_level" type="number" min="1" max="100" class="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs">
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">현재 힘</label>
+              <input id="ch_str" type="number" class="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs">
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">현재 민첩</label>
+              <input id="ch_dex" type="number" class="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs">
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">현재 지능</label>
+              <input id="ch_int" type="number" class="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs">
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">현재 생명력</label>
+              <input id="ch_life" type="number" class="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs">
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">현재 에너지 보호막</label>
+              <input id="ch_es" type="number" class="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs">
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">현재 정신력</label>
+              <input id="ch_spirit" type="number" class="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs">
+            </div>
+          </div>
+
+          <div class="subcard rounded-xl p-3 space-y-2">
+            <div class="text-xs font-bold text-slate-200">현재 총 저항 (%) <span class="font-normal text-slate-400">— 괄호 안 실제 누적치 입력 추천 (예: 76% (87%) → 87)</span></div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-orange-300 mb-0.5">화염 총 저항</label>
+                <input id="ch_fireRes" type="number" class="input-dark w-full rounded-lg px-2 py-1 text-xs">
+              </div>
+              <div>
+                <label class="block text-[11px] text-cyan-300 mb-0.5">냉기 총 저항</label>
+                <input id="ch_coldRes" type="number" class="input-dark w-full rounded-lg px-2 py-1 text-xs">
+              </div>
+              <div>
+                <label class="block text-[11px] text-yellow-300 mb-0.5">번개 총 저항</label>
+                <input id="ch_lightRes" type="number" class="input-dark w-full rounded-lg px-2 py-1 text-xs">
+              </div>
+              <div>
+                <label class="block text-[11px] text-purple-300 mb-0.5">카오스 저항</label>
+                <input id="ch_chaosRes" type="number" class="input-dark w-full rounded-lg px-2 py-1 text-xs">
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button id="saveCharBtn" type="button" class="rounded-xl bg-amber-500 hover:bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 transition">캐릭터 스탯 저장</button>
+          </div>
+        </div>
+
+        <!-- Weights Customization -->
+        <div class="lg:col-span-6 panel rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <h2 class="text-sm font-bold gold-text">빌드 점수 가중치 설정</h2>
+            <span id="activePresetLabel" class="text-[11px] text-amber-300 font-semibold">기름 포화 (마셜 아티스트)</span>
+          </div>
+          <p class="text-xs text-slate-400">내 빌드가 중요하게 보는 옵션 비중을 조절하면, 아이템 비교 점수에 즉시 반영됩니다.</p>
+          <div id="weightSliders" class="space-y-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'poe2_item_compare_v1';
+
+      const SLOTS = [
+        { id: 'weapon', label: '무기 (부적)', isWeapon: true },
+        { id: 'helmet', label: '투구', isWeapon: false },
+        { id: 'body', label: '갑옷', isWeapon: false },
+        { id: 'gloves', label: '장갑', isWeapon: false },
+        { id: 'boots', label: '장화', isWeapon: false },
+        { id: 'amulet', label: '목걸이', isWeapon: false },
+        { id: 'ring1', label: '반지 1', isWeapon: false },
+        { id: 'ring2', label: '반지 2', isWeapon: false },
+        { id: 'belt', label: '허리띠', isWeapon: false }
+      ];
+
+      const PRESETS = {
+        oil_barrage: {
+          label: '기름 포화 (마셜 아티스트)',
+          weights: {
+            eleDps: 1.8, physDps: 0.45, critChance: 16, critMulti: 3.2,
+            skillLvl: 45, atkSpd: 3.5, flatEle: 1.6, spirit: 3.0,
+            moveSpd: 3.2, life: 0.65, es: 0.85, eva: 0.14,
+            eleRes: 1.5, chaosRes: 2.0, attrs: 0.8
+          }
+        },
+        phys_melee: {
+          label: '물리 근접 / 치명타',
+          weights: {
+            eleDps: 0.6, physDps: 1.8, critChance: 14, critMulti: 2.8,
+            skillLvl: 35, atkSpd: 4.0, flatEle: 0.6, spirit: 1.8,
+            moveSpd: 3.0, life: 1.0, es: 0.3, eva: 0.15,
+            eleRes: 1.5, chaosRes: 2.0, attrs: 1.0
+          }
+        },
+        es_caster: {
+          label: '에너지 보호막 / 주문',
+          weights: {
+            eleDps: 0.4, physDps: 0.1, critChance: 10, critMulti: 2.5,
+            skillLvl: 55, atkSpd: 1.5, flatEle: 0.8, spirit: 3.5,
+            moveSpd: 3.0, life: 0.1, es: 1.6, eva: 0.08,
+            eleRes: 1.6, chaosRes: 1.5, attrs: 0.9
+          }
+        },
+        balanced: {
+          label: '범용 밸런스',
+          weights: {
+            eleDps: 1.2, physDps: 1.2, critChance: 12, critMulti: 2.5,
+            skillLvl: 38, atkSpd: 3.0, flatEle: 1.2, spirit: 2.2,
+            moveSpd: 3.0, life: 0.85, es: 0.75, eva: 0.12,
+            eleRes: 1.5, chaosRes: 1.8, attrs: 0.8
+          }
+        }
+      };
+
+      const WEIGHT_META = [
+        { key: 'eleDps', label: '무기 원소 DPS (1당)', max: 3, step: 0.1 },
+        { key: 'physDps', label: '무기 물리 DPS (1당)', max: 3, step: 0.1 },
+        { key: 'critChance', label: '무기 치명타 확률 (1%당)', max: 30, step: 1 },
+        { key: 'skillLvl', label: '스킬 레벨 (+1당)', max: 80, step: 1 },
+        { key: 'critMulti', label: '치명타 피해 보너스 (1%당)', max: 8, step: 0.2 },
+        { key: 'atkSpd', label: '공격 속도 (1%당)', max: 8, step: 0.2 },
+        { key: 'spirit', label: '정신력 (+1당)', max: 6, step: 0.2 },
+        { key: 'es', label: '에너지 보호막 (1당)', max: 2.5, step: 0.05 },
+        { key: 'life', label: '최대 생명력 (1당)', max: 2.0, step: 0.05 },
+        { key: 'eleRes', label: '원소 저항 (1%당)', max: 4, step: 0.1 }
+      ];
+
+      function emptyItem(name = '') {
+        return {
+          name, reqLvl: 0, reqStr: 0, reqDex: 0, reqInt: 0,
+          eleDps: 0, physDps: 0, critChance: 0, aps: 0,
+          skillLvl: 0, atkSpd: 0, critMulti: 0, spirit: 0, moveSpd: 0, flatEle: 0,
+          life: 0, es: 0, eva: 0,
+          fireRes: 0, coldRes: 0, lightRes: 0, chaosRes: 0,
+          addStr: 0, addDex: 0, addInt: 0
+        };
+      }
+
+      function defaultState() {
+        return {
+          preset: 'oil_barrage',
+          weights: { ...PRESETS.oil_barrage.weights },
+          activeSlot: 'weapon',
+          editSlot: 'weapon',
+          character: {
+            name: 'Soju_Dad',
+            level: 67,
+            str: 87,
+            dex: 71,
+            int: 66,
+            life: 1387,
+            es: 916,
+            spirit: 135,
+            fireRes: 87,
+            coldRes: 76,
+            lightRes: 78,
+            chaosRes: 0
+          },
+          equipped: {
+            weapon: {
+              ...emptyItem('선대의 구원 가시투성이 부적'),
+              reqLvl: 67, reqStr: 86, reqInt: 65,
+              eleDps: 356.9, physDps: 121.3, critChance: 11.0, aps: 1.25
+            },
+            helmet: {
+              ...emptyItem('시신의 돔 단단한 가면'),
+              reqLvl: 58, es: 145, eva: 190, fireRes: 28, coldRes: 15, life: 45
+            },
+            body: {
+              ...emptyItem('마음의 상인 고행자 의복'),
+              reqLvl: 62, es: 220, eva: 420, fireRes: 31, coldRes: 14, lightRes: 10, life: 70
+            },
+            gloves: {
+              ...emptyItem('명예의 손길 돌 주먹'),
+              reqLvl: 55, es: 75, eva: 140, atkSpd: 10, critMulti: 18, fireRes: 18
+            },
+            boots: {
+              ...emptyItem('매복 발자취 번쩍이는 장화'),
+              reqLvl: 56, reqDex: 48, moveSpd: 30, lightRes: 34, es: 65, eva: 130, life: 55
+            },
+            amulet: {
+              ...emptyItem('룬 문자 목줄 진줏빛 목걸이'),
+              reqLvl: 36, spirit: 35, fireRes: 16, coldRes: 18, addStr: 12
+            },
+            ring1: {
+              ...emptyItem('황혼 감개 사파이어 반지'),
+              reqLvl: 52, coldRes: 29, lightRes: 18, flatEle: 22, life: 48
+            },
+            ring2: {
+              ...emptyItem('아마겟돈의 띠 사파이어 반지'),
+              reqLvl: 54, coldRes: 25, fireRes: 22, lightRes: 16, flatEle: 18
+            },
+            belt: {
+              ...emptyItem('지배 갑 목걸이 리넨 허리띠'),
+              reqLvl: 48, life: 68, fireRes: 20, lightRes: 18, addStr: 14
+            }
+          }
+        };
+      }
+
+      const SAMPLES = {
+        talisman_up: {
+          slot: 'weapon',
+          text: `아이템 종류: 부적
+희귀도: 희귀
+폭풍의 송곳니
+가시투성이 부적
+--------
+물리 피해: 68-112
+화염 피해: 95-156
+냉기 피해: 84-138
+번개 피해: 12-182
+치명타 명중 확률: 13.50%
+초당 공격 횟수: 1.32
+--------
+요구 사항:
+레벨: 67
+힘: 86
+지능: 65
+--------
+모든 근접 스킬 레벨 +3
+공격 속도 14% 증가
+치명타 피해 보너스 +24%`
+        },
+        body_trap: {
+          slot: 'body',
+          text: `아이템 종류: 갑옷
+희귀도: 희귀
+기적의 장막
+청산인 재킷
+--------
+회피: 680
+에너지 보호막: 310
+--------
+요구 사항:
+레벨: 65
+민첩: 64
+지능: 64
+--------
+최대 생명력 +95
+정신력 +22
+번개 저항 +18%`
+        },
+        gloves_req: {
+          slot: 'gloves',
+          text: `아이템 종류: 장갑
+희귀도: 희귀
+감금된 매머드
+거신 미트
+--------
+방어도: 240
+--------
+요구 사항:
+레벨: 65
+힘: 109
+--------
+모든 근접 스킬 레벨 +2
+공격 속도 16% 증가
+화염 저항 +32%
+최대 생명력 +82`
+        }
+      };
+
+      let state = loadState();
+      let candidate = emptyItem();
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.character && parsed.equipped) {
+              return { ...defaultState(), ...parsed };
+            }
+          }
+        } catch (e) {
+          // ignore storage errors in restricted environments
+        }
+        return defaultState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // ignore storage errors
+        }
+      }
+
+      function showToast(msg, type = 'info') {
+        const box = document.getElementById('toastBox');
+        const el = document.createElement('div');
+        const colors = {
+          info: 'bg-slate-800 border-slate-600 text-slate-100',
+          success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200',
+          warn: 'bg-amber-950/95 border-amber-500/60 text-amber-200',
+          error: 'bg-rose-950/95 border-rose-500/60 text-rose-200'
+        };
+        el.className = `toast-enter pointer-events-auto rounded-xl border px-3.5 py-2 text-xs font-semibold shadow-xl ${colors[type] || colors.info}`;
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.2s';
+          setTimeout(() => el.remove(), 220);
+        }, 2600);
+      }
+
+      // PoE2 Korean Tooltip Parser
+      function parsePoe2Text(rawText) {
+        const text = (rawText || '')
+          .replace(/\r/g, '')
+          .replace(/[—–]/g, '-')
+          .replace(/\s+%/g, '%')
+          .replace(/\+\s+(\d)/g, '+$1')
+          .trim();
+        const item = emptyItem();
+        if (!text) return { item, detectedSlot: null, parsedCount: 0 };
+
+        const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+        let detectedSlot = null;
+        let parsedCount = 0;
+
+        // Detect slot from "아이템 종류:" or base name keywords
+        const fullLower = text;
+        if (/아이템 종류:\s*(부적|육척봉|활|석궁|검|도끼|철퇴|창|단검|마법봉|지팡이|셉터)/.test(fullLower) || /(부적|육척봉|단검|마법봉)/.test(lines.slice(0, 5).join(' '))) {
+          detectedSlot = 'weapon';
+        } else if (/아이템 종류:\s*투구/.test(fullLower) || /(가면|투구|왕관|두건)/.test(lines.slice(0, 5).join(' '))) {
+          detectedSlot = 'helmet';
+        } else if (/아이템 종류:\s*갑옷/.test(fullLower) || /(의복|재킷|갑옷|로브|외투|흉갑)/.test(lines.slice(0, 5).join(' '))) {
+          detectedSlot = 'body';
+        } else if (/아이템 종류:\s*장갑/.test(fullLower) || /(장갑|미트|주먹|건틀릿|싸개)/.test(lines.slice(0, 5).join(' '))) {
+          detectedSlot = 'gloves';
+        } else if (/아이템 종류:\s*장화/.test(fullLower) || /(장화|부츠|신발|각반)/.test(lines.slice(0, 5).join(' '))) {
+          detectedSlot = 'boots';
+        } else if (/아이템 종류:\s*목걸이/.test(fullLower) || /목걸이/.test(lines.slice(0, 5).join(' '))) {
+          detectedSlot = 'amulet';
+        } else if (/아이템 종류:\s*반지/.test(fullLower) || /반지/.test(lines.slice(0, 5).join(' '))) {
+          detectedSlot = 'ring1';
+        } else if (/아이템 종류:\s*허리띠/.test(fullLower) || /허리띠/.test(lines.slice(0, 5).join(' '))) {
+          detectedSlot = 'belt';
+        }
+
+        // Extract item name (lines after 희귀도: up to --------)
+        const rarityIdx = lines.findIndex(l => l.startsWith('희귀도:'));
+        if (rarityIdx >= 0) {
+          const nameParts = [];
+          for (let i = rarityIdx + 1; i < Math.min(rarityIdx + 4, lines.length); i++) {
+            if (lines[i].startsWith('---')) break;
+            nameParts.push(lines[i]);
+          }
+          if (nameParts.length) {
+            item.name = nameParts.join(' ');
+            parsedCount++;
+          }
+        } else if (lines[0] && !lines[0].includes(':')) {
+          item.name = lines[0];
+        }
+
+        // Weapon damage lines
+        let physAvg = 0, eleAvg = 0;
+        let aps = 0;
+
+        for (const line of lines) {
+          // Weapon base lines
+          let m;
+          if ((m = line.match(/^물리 피해:\s*(\d+)\s*[-~]\s*(\d+)/))) {
+            physAvg = (Number(m[1]) + Number(m[2])) / 2;
+            parsedCount++;
+          } else if ((m = line.match(/^(?:원소 피해|화염 피해|냉기 피해|번개 피해):\s*(\d+)\s*[-~]\s*(\d+)/))) {
+            // Multiple ranges on same line possible in PoE2 (e.g., 원소 피해: 74-123, 93-147, 5-129)
+            const ranges = [...line.matchAll(/(\d+)\s*[-~]\s*(\d+)/g)];
+            ranges.forEach(r => { eleAvg += (Number(r[1]) + Number(r[2])) / 2; });
+            parsedCount++;
+          } else if ((m = line.match(/^초당 공격 횟수:\s*([\d.]+)/))) {
+            aps = Number(m[1]);
+            item.aps = aps;
+            parsedCount++;
+          } else if ((m = line.match(/^치명타 명중 확률:\s*([\d.]+)%/))) {
+            item.critChance = Number(m[1]);
+            parsedCount++;
+          } else if ((m = line.match(/^회피:\s*(\d+)/))) {
+            item.eva = Number(m[1]);
+            parsedCount++;
+          } else if ((m = line.match(/^에너지 보호막:\s*(\d+)/))) {
+            item.es = Number(m[1]);
+            parsedCount++;
+          } else if ((m = line.match(/^레벨:\s*(\d+)/)) || (m = line.match(/요구 사항:.*레벨\s*(\d+)/))) {
+            item.reqLvl = Math.max(item.reqLvl, Number(m[1]));
+            parsedCount++;
+          } else if ((m = line.match(/^힘:\s*(\d+)/))) {
+            item.reqStr = Number(m[1]);
+            parsedCount++;
+          } else if ((m = line.match(/^민첩:\s*(\d+)/))) {
+            item.reqDex = Number(m[1]);
+            parsedCount++;
+          } else if ((m = line.match(/^지능:\s*(\d+)/))) {
+            item.reqInt = Number(m[1]);
+            parsedCount++;
+          } else {
+            // Explicit / Implicit mods
+            if ((m = line.match(/요구 사항:.*?(\d+)\s*힘/))) item.reqStr = Number(m[1]);
+            if ((m = line.match(/요구 사항:.*?(\d+)\s*민첩/))) item.reqDex = Number(m[1]);
+            if ((m = line.match(/요구 사항:.*?(\d+)\s*지능/))) item.reqInt = Number(m[1]);
+
+            if ((m = line.match(/최대 생명력\s*\+(\d+)/))) { item.life += Number(m[1]); parsedCount++; }
+            if ((m = line.match(/최대 에너지 보호막\s*\+(\d+)/))) { item.es += Number(m[1]); parsedCount++; }
+            if ((m = line.match(/정신력\s*\+(\d+)/))) { item.spirit += Number(m[1]); parsedCount++; }
+            if ((m = line.match(/이동 속도\s*(\d+)%\s*증가/))) { item.moveSpd += Number(m[1]); parsedCount++; }
+            if ((m = line.match(/공격 속도\s*(\d+)%\s*증가/))) { item.atkSpd += Number(m[1]); parsedCount++; }
+            if ((m = line.match(/치명타 피해 보너스\s*\+(\d+)%/))) { item.critMulti += Number(m[1]); parsedCount++; }
+            if ((m = line.match(/모든\s*(?:근접|공격|주문|화염|냉기|번개|원소|투사체)?\s*스킬 레벨\s*\+(\d+)/))) {
+              item.skillLvl += Number(m[1]); parsedCount++;
+            }
+
+            // Resistances
+            if ((m = line.match(/모든 원소 저항\s*\+(\d+)%/))) {
+              const v = Number(m[1]);
+              item.fireRes += v; item.coldRes += v; item.lightRes += v; parsedCount++;
+            }
+            if ((m = line.match(/화염 저항\s*\+(\d+)%/))) { item.fireRes += Number(m[1]); parsedCount++; }
+            if ((m = line.match(/냉기 저항\s*\+(\d+)%/))) { item.coldRes += Number(m[1]); parsedCount++; }
+            if ((m = line.match(/번개 저항\s*\+(\d+)%/))) { item.lightRes += Number(m[1]); parsedCount++; }
+            if ((m = line.match(/카오스 저항\s*\+(\d+)%/))) { item.chaosRes += Number(m[1]); parsedCount++; }
+
+            // Attributes
+            if ((m = line.match(/모든 능력치\s*\+(\d+)/))) {
+              const v = Number(m[1]);
+              item.addStr += v; item.addDex += v; item.addInt += v; parsedCount++;
+            }
+            if ((m = line.match(/^힘\s*\+(\d+)/))) { item.addStr += Number(m[1]); parsedCount++; }
+            if ((m = line.match(/^민첩\s*\+(\d+)/))) { item.addDex += Number(m[1]); parsedCount++; }
+            if ((m = line.match(/^지능\s*\+(\d+)/))) { item.addInt += Number(m[1]); parsedCount++; }
+
+            // Flat elemental added to attacks on gloves/rings/amulets
+            if (detectedSlot !== 'weapon' && (m = line.match(/공격에\s*(?:화염|냉기|번개)\s*피해\s*(\d+)\s*[-~]\s*(\d+)\s*추가/))) {
+              item.flatEle += Math.round((Number(m[1]) + Number(m[2])) / 2);
+              parsedCount++;
+            }
+          }
+        }
+
+        // Compute weapon DPS if base damage + APS found
+        if (aps > 0) {
+          if (physAvg > 0) item.physDps = Number((physAvg * aps).toFixed(1));
+          if (eleAvg > 0) item.eleDps = Number((eleAvg * aps).toFixed(1));
+        }
+
+        return { item, detectedSlot, parsedCount };
+      }
+
+      function scoreItem(item, slotId) {
+        const w = state.weights;
+        const isWeapon = slotId === 'weapon';
+        let score = 0;
+        if (isWeapon) {
+          score += (item.eleDps || 0) * w.eleDps;
+          score += (item.physDps || 0) * w.physDps;
+          // Crit bonus above 8% baseline for weapons
+          score += (item.critChance || 0) * w.critChance;
+        }
+        score += (item.skillLvl || 0) * w.skillLvl;
+        score += (item.atkSpd || 0) * w.atkSpd;
+        score += (item.critMulti || 0) * w.critMulti;
+        score += (item.flatEle || 0) * w.flatEle;
+        score += (item.spirit || 0) * w.spirit;
+        score += (item.moveSpd || 0) * w.moveSpd;
+        score += (item.life || 0) * w.life;
+        score += (item.es || 0) * w.es;
+        score += (item.eva || 0) * w.eva;
+        score += ((item.fireRes || 0) + (item.coldRes || 0) + (item.lightRes || 0)) * w.eleRes;
+        score += (item.chaosRes || 0) * w.chaosRes;
+        score += ((item.addStr || 0) + (item.addDex || 0) + (item.addInt || 0)) * w.attrs;
+        return Math.round(score);
+      }
+
+      function renderCharStrip() {
+        const c = state.character;
+        const strip = document.getElementById('charSummaryStrip');
+        const resColor = (val) => val >= 75 ? 'text-emerald-300' : 'text-rose-400 font-bold';
+        strip.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-amber-300 text-sm">${escapeHtml(c.name || '내 캐릭터')}</span>
+            <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-semibold">Lv.${c.level}</span>
+            <span class="text-slate-400">힘 <b class="text-slate-100">${c.str}</b> · 민 <b class="text-slate-100">${c.dex}</b> · 지 <b class="text-slate-100">${c.int}</b></span>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <span>생명력 <b class="text-rose-300">${c.life.toLocaleString()}</b> · 보호막 <b class="text-sky-300">${c.es.toLocaleString()}</b> · 정신력 <b class="text-amber-200">${c.spirit}</b></span>
+            <span class="text-slate-500 hidden sm:inline">|</span>
+            <span>저항:
+              <span class="${resColor(c.fireRes)}">화 ${c.fireRes}%</span> /
+              <span class="${resColor(c.coldRes)}">냉 ${c.coldRes}%</span> /
+              <span class="${resColor(c.lightRes)}">번 ${c.lightRes}%</span> /
+              <span class="text-purple-300">카 ${c.chaosRes}%</span>
+            </span>
+          </div>
+        `;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, s => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[s]));
+      }
+
+      function renderCompareSlotBar() {
+        const bar = document.getElementById('compareSlotBar');
+        bar.innerHTML = SLOTS.map(s => {
+          const active = s.id === state.activeSlot ? 'active' : '';
+          return `<button type="button" data-cslot="${s.id}" class="slot-pill ${active} rounded-xl border border-slate-700/80 bg-slate-900/70 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-amber-500/60 transition">${s.label}</button>`;
+        }).join('');
+
+        bar.querySelectorAll('[data-cslot]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeSlot = btn.dataset.cslot;
+            saveState();
+            renderCompareSlotBar();
+            toggleWeaponFields();
+            renderComparison();
+          });
+        });
+      }
+
+      function toggleWeaponFields() {
+        const wf = document.getElementById('candWeaponFields');
+        if (state.activeSlot === 'weapon') wf.classList.remove('hidden');
+        else wf.classList.add('hidden');
+      }
+
+      function syncCandidateToInputs() {
+        const fields = [
+          'name', 'reqLvl', 'reqStr', 'reqDex', 'reqInt',
+          'eleDps', 'physDps', 'critChance', 'aps',
+          'skillLvl', 'atkSpd', 'critMulti', 'spirit', 'moveSpd', 'flatEle',
+          'life', 'es', 'eva', 'fireRes', 'coldRes', 'lightRes', 'chaosRes',
+          'addStr', 'addDex', 'addInt'
+        ];
+        fields.forEach(f => {
+          const el = document.getElementById('cand_' + f);
+          if (el) el.value = candidate[f] ?? (f === 'name' ? '' : 0);
+        });
+      }
+
+      function readCandidateFromInputs() {
+        const numFields = [
+          'reqLvl', 'reqStr', 'reqDex', 'reqInt',
+          'eleDps', 'physDps', 'critChance', 'aps',
+          'skillLvl', 'atkSpd', 'critMulti', 'spirit', 'moveSpd', 'flatEle',
+          'life', 'es', 'eva', 'fireRes', 'coldRes', 'lightRes', 'chaosRes',
+          'addStr', 'addDex', 'addInt'
+        ];
+        candidate.name = document.getElementById('cand_name').value.trim();
+        numFields.forEach(f => {
+          const el = document.getElementById('cand_' + f);
+          candidate[f] = el ? (Number(el.value) || 0) : 0;
+        });
+      }
+
+      function renderComparison() {
+        const slotId = state.activeSlot;
+        const slotMeta = SLOTS.find(s => s.id === slotId);
+        const cur = state.equipped[slotId] || emptyItem('비어 있음');
+        const cand = candidate;
+        const c = state.character;
+
+        const curScore = scoreItem(cur, slotId);
+        const candScore = scoreItem(cand, slotId);
+        const diffScore = candScore - curScore;
+        const pctDiff = curScore > 0 ? Math.round((diffScore / curScore) * 100) : (candScore > 0 ? 100 : 0);
+
+        // Simulated post-swap stats
+        const newStr = c.str - (cur.addStr || 0) + (cand.addStr || 0);
+        const newDex = c.dex - (cur.addDex || 0) + (cand.addDex || 0);
+        const newInt = c.int - (cur.addInt || 0) + (cand.addInt || 0);
+        const newFire = c.fireRes - (cur.fireRes || 0) + (cand.fireRes || 0);
+        const newCold = c.coldRes - (cur.coldRes || 0) + (cand.coldRes || 0);
+        const newLight = c.lightRes - (cur.lightRes || 0) + (cand.lightRes || 0);
+        const newChaos = c.chaosRes - (cur.chaosRes || 0) + (cand.chaosRes || 0);
+
+        // Check blockers & warnings
+        const blockers = [];
+        const warnings = [];
+        if (cand.reqLvl > c.level) blockers.push(`레벨 부족 (요구 Lv.${cand.reqLvl}, 현재 Lv.${c.level})`);
+        if (cand.reqStr > newStr) blockers.push(`힘 ${cand.reqStr - newStr} 부족 (요구 ${cand.reqStr}, 교체 후 ${newStr})`);
+        if (cand.reqDex > newDex) blockers.push(`민첩 ${cand.reqDex - newDex} 부족 (요구 ${cand.reqDex}, 교체 후 ${newDex})`);
+        if (cand.reqInt > newInt) blockers.push(`지능 ${cand.reqInt - newInt} 부족 (요구 ${cand.reqInt}, 교체 후 ${newInt})`);
+
+        if (c.fireRes >= 75 && newFire < 75) warnings.push(`화염 저항 75% 캡 붕괴 (${c.fireRes}% → ${newFire}%, ${75 - newFire}% 부족)`);
+        if (c.coldRes >= 75 && newCold < 75) warnings.push(`냉기 저항 75% 캡 붕괴 (${c.coldRes}% → ${newCold}%, ${75 - newCold}% 부족)`);
+        if (c.lightRes >= 75 && newLight < 75) warnings.push(`번개 저항 75% 캡 붕괴 (${c.lightRes}% → ${newLight}%, ${75 - newLight}% 부족)`);
+        if (slotId === 'weapon' && state.preset === 'oil_barrage' && cand.critChance > 0 && cand.critChance < 10 && cur.critChance >= 11) {
+          warnings.push(`기본 치명타 확률 하락 (${cur.critChance}% → ${cand.critChance}%) — 기름 포화 치명타 세팅 손실 주의`);
+        }
+
+        // Empty candidate check
+        const hasCandidate = cand.name || candScore > 0;
+        const verdictCard = document.getElementById('verdictCard');
+
+        if (!hasCandidate) {
+          verdictCard.innerHTML = `
+            <div class="text-center py-4">
+              <div class="text-sm font-bold text-slate-300 mb-1">비교할 아이템을 입력해 주세요</div>
+              <p class="text-xs text-slate-400">왼쪽 상자에 인게임 <b class="text-amber-300">Ctrl+C</b> 텍스트를 붙여넣거나, 위쪽 <b class="text-emerald-300">테스트 샘플</b> 버튼을 눌러 바로 체험해 볼 수 있습니다.</p>
+            </div>
+          `;
+        } else {
+          let badgeText, badgeCls, titleText, summaryText;
+          if (blockers.length > 0 && diffScore > 10) {
+            badgeText = '착용 불가 · 스탯 보완 후 교체';
+            badgeCls = 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+            titleText = '성능은 더 좋지만, 지금 바로 착용할 수 없습니다';
+            summaryText = `빌드 점수가 +${diffScore}점(+${pctDiff}%) 높지만, 부족한 요구 능력치를 패시브나 다른 부위에서 먼저 채워야 합니다.`;
+          } else if (diffScore >= 15 && warnings.length === 0 && blockers.length === 0) {
+            badgeText = '즉시 교체 추천';
+            badgeCls = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+            titleText = '현재 착용 중인 장비보다 확실한 업그레이드입니다';
+            summaryText = `저항 75% 캡과 요구 능력치를 모두 유지하면서 빌드 점수가 +${diffScore}점(+${pctDiff}%) 올라갑니다.`;
+          } else if (diffScore >= 10 && warnings.length > 0) {
+            badgeText = '조건부 교체 (저항/옵션 보완 필요)';
+            badgeCls = 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+            titleText = '화력·체급은 오르지만 저항/핵심 스탯 보완이 필요합니다';
+            summaryText = `점수는 +${diffScore}점(+${pctDiff}%) 높지만, 룬 교체나 다른 부위 저항 보강 없이 바로 바꾸면 안정성이 떨어집니다.`;
+          } else if (diffScore > -15 && diffScore < 15) {
+            badgeText = '비슷한 수준 (취향/세팅 선택)';
+            badgeCls = 'bg-sky-500/20 text-sky-300 border-sky-500/40';
+            titleText = '현재 착용 장비와 큰 차이가 없습니다';
+            summaryText = `점수 차이 ${diffScore >= 0 ? '+' : ''}${diffScore}점(${pctDiff >= 0 ? '+' : ''}${pctDiff}%). 부족한 저항이나 스킬 레벨 등 원하는 옵션이 더 잘 맞을 때만 교체하세요.`;
+          } else {
+            badgeText = '현재 장비 유지 추천';
+            badgeCls = 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+            titleText = '지금 끼고 있는 장비가 더 좋습니다';
+            summaryText = `교체 시 빌드 점수가 ${diffScore}점(${pctDiff}%) 하락합니다. 상점 판매나 분해/거래소 처분을 권장합니다.`;
+          }
+
+          verdictCard.innerHTML = `
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="space-y-1.5 flex-1 min-w-[220px]">
+                <span class="inline-block text-xs font-extrabold px-3 py-1 rounded-full border ${badgeCls}">${badgeText}</span>
+                <h2 class="text-base sm:text-lg font-extrabold text-white">${titleText}</h2>
+                <p class="text-xs text-slate-300 leading-relaxed">${summaryText}</p>
+              </div>
+              <div class="subcard rounded-xl px-4 py-3 text-right shrink-0">
+                <div class="text-[11px] text-slate-400">${slotMeta.label} 종합 점수</div>
+                <div class="text-xl font-extrabold ${diffScore >= 0 ? 'text-emerald-300' : 'text-rose-400'}">
+                  ${candScore} <span class="text-xs font-semibold text-slate-400">vs ${curScore}</span>
+                </div>
+                <div class="text-xs font-bold ${diffScore >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+                  ${diffScore >= 0 ? '+' : ''}${diffScore}점 (${pctDiff >= 0 ? '+' : ''}${pctDiff}%)
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        // Safety Simulation Card
+        const safetyCard = document.getElementById('safetyCard');
+        const resBox = (label, before, after, color) => {
+          const broken = before >= 75 && after < 75;
+          const delta = after - before;
+          return `
+            <div class="subcard rounded-xl p-2.5 ${broken ? 'border-rose-500/70 bg-rose-950/25' : ''}">
+              <div class="text-[11px] ${color} font-semibold">${label}</div>
+              <div class="text-sm font-extrabold mt-0.5 ${after < 75 && label !== '카오스' ? 'text-rose-400' : 'text-white'}">
+                ${after}%
+                <span class="text-[11px] font-semibold ${delta > 0 ? 'text-emerald-400' : delta < 0 ? 'text-rose-400' : 'text-slate-500'}">
+                  (${delta >= 0 ? '+' : ''}${delta}%)
+                </span>
+              </div>
+              <div class="text-[10px] ${broken ? 'text-rose-300 font-bold' : 'text-slate-400'}">
+                ${broken ? '75% 상한 붕괴!' : (label === '카오스' ? '누적 수치' : (after >= 75 ? '75% 캡 안전' : `${75 - after}% 부족`))}
+              </div>
+            </div>
+          `;
+        };
+
+        const alertItems = [
+          ...blockers.map(b => `<li class="text-rose-300">• <b>[착용 불가]</b> ${b}</li>`),
+          ...warnings.map(w => `<li class="text-amber-300">• <b>[주의]</b> ${w}</li>`)
+        ];
+
+        safetyCard.innerHTML = `
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-xs font-bold text-slate-200">교체 후 예상 저항 · 능력치 시뮬레이션</h3>
+            <span class="text-[11px] text-slate-400">예상 능력치: 힘 <b class="${cand.reqStr > newStr ? 'text-rose-400' : 'text-slate-100'}">${newStr}</b> · 민 <b class="${cand.reqDex > newDex ? 'text-rose-400' : 'text-slate-100'}">${newDex}</b> · 지 <b class="${cand.reqInt > newInt ? 'text-rose-400' : 'text-slate-100'}">${newInt}</b></span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            ${resBox('화염 저항', c.fireRes, newFire, 'text-orange-300')}
+            ${resBox('냉기 저항', c.coldRes, newCold, 'text-cyan-300')}
+            ${resBox('번개 저항', c.lightRes, newLight, 'text-yellow-300')}
+            ${resBox('카오스', c.chaosRes, newChaos, 'text-purple-300')}
+          </div>
+          ${alertItems.length ? `<ul class="mt-3 rounded-xl bg-slate-950/70 border border-slate-800 p-2.5 space-y-1 text-xs">${alertItems.join('')}</ul>` : ''}
+        `;
+
+        // Diff Table
+        document.getElementById('thCurrentName').textContent = cur.name || '현재 착용';
+        document.getElementById('thCandidateName').textContent = cand.name || '주운 아이템';
+
+        const rows = [];
+        if (slotId === 'weapon') {
+          const curTotal = Number(((cur.eleDps || 0) + (cur.physDps || 0)).toFixed(1));
+          const candTotal = Number(((cand.eleDps || 0) + (cand.physDps || 0)).toFixed(1));
+          rows.push(['원소 DPS', cur.eleDps || 0, cand.eleDps || 0, '']);
+          rows.push(['물리 DPS', cur.physDps || 0, cand.physDps || 0, '']);
+          rows.push(['총 DPS (원소+물리)', curTotal, candTotal, '']);
+          rows.push(['치명타 명중 확률', cur.critChance || 0, cand.critChance || 0, '%']);
+          rows.push(['초당 공격 횟수', cur.aps || 0, cand.aps || 0, '']);
+        }
+        rows.push(
+          ['스킬 레벨 +', cur.skillLvl || 0, cand.skillLvl || 0, ''],
+          ['공격 속도', cur.atkSpd || 0, cand.atkSpd || 0, '%'],
+          ['치명타 피해 보너스', cur.critMulti || 0, cand.critMulti || 0, '%'],
+          ['플랫 원소 피해 (평균)', cur.flatEle || 0, cand.flatEle || 0, ''],
+          ['정신력', cur.spirit || 0, cand.spirit || 0, ''],
+          ['이동 속도', cur.moveSpd || 0, cand.moveSpd || 0, '%'],
+          ['최대 생명력', cur.life || 0, cand.life || 0, ''],
+          ['에너지 보호막', cur.es || 0, cand.es || 0, ''],
+          ['회피', cur.eva || 0, cand.eva || 0, ''],
+          ['화염 저항', cur.fireRes || 0, cand.fireRes || 0, '%'],
+          ['냉기 저항', cur.coldRes || 0, cand.coldRes || 0, '%'],
+          ['번개 저항', cur.lightRes || 0, cand.lightRes || 0, '%'],
+          ['카오스 저항', cur.chaosRes || 0, cand.chaosRes || 0, '%'],
+          ['능력치 합 (힘+민+지)', (cur.addStr||0)+(cur.addDex||0)+(cur.addInt||0), (cand.addStr||0)+(cand.addDex||0)+(cand.addInt||0), '']
+        );
+
+        const visibleRows = rows.filter(r => r[1] !== 0 || r[2] !== 0);
+        const tbody = document.getElementById('diffTableBody');
+        if (!visibleRows.length) {
+          tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-500">비교할 수치가 아직 없습니다.</td></tr>`;
+        } else {
+          tbody.innerHTML = visibleRows.map(([label, a, b, unit]) => {
+            const d = Number((b - a).toFixed(2));
+            const dCls = d > 0 ? 'text-emerald-400 font-bold' : d < 0 ? 'text-rose-400 font-bold' : 'text-slate-500';
+            const sign = d > 0 ? '+' : '';
+            return `
+              <tr class="hover:bg-slate-800/40">
+                <td class="py-2 pr-2 text-slate-300 font-medium">${label}</td>
+                <td class="py-2 px-2 text-right text-slate-300">${a}${unit}</td>
+                <td class="py-2 px-2 text-right text-amber-200 font-semibold">${b}${unit}</td>
+                <td class="py-2 pl-2 text-right ${dCls}">${sign}${d}${unit}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
+
+      // TAB 2: Equipped Manager
+      function renderEquippedList() {
+        const list = document.getElementById('equippedList');
+        list.innerHTML = SLOTS.map(s => {
+          const it = state.equipped[s.id] || emptyItem();
+          const active = s.id === state.editSlot ? 'border-amber-400 bg-amber-500/10' : 'border-slate-800 bg-slate-900/60 hover:border-slate-600';
+          const sub = s.id === 'weapon'
+            ? `원소 DPS ${it.eleDps || 0} · 치확 ${it.critChance || 0}%`
+            : `보호막 ${it.es || 0} · 생명 ${it.life || 0} · 저항합 ${(it.fireRes||0)+(it.coldRes||0)+(it.lightRes||0)}%`;
+          return `
+            <button type="button" data-eslot="${s.id}" class="w-full text-left rounded-xl border ${active} px-3 py-2.5 transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-amber-300">${s.label}</span>
+                <span class="text-[11px] text-slate-400">점수 ${scoreItem(it, s.id)}</span>
+              </div>
+              <div class="text-xs font-semibold text-white truncate mt-0.5">${escapeHtml(it.name || '(미등록)')}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${sub}</div>
+            </button>
+          `;
+        }).join('');
+
+        list.querySelectorAll('[data-eslot]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.editSlot = btn.dataset.eslot;
+            renderEquippedList();
+            renderEquippedEditor();
+          });
+        });
+      }
+
+      function renderEquippedEditor() {
+        const slotMeta = SLOTS.find(s => s.id === state.editSlot);
+        const it = state.equipped[state.editSlot] || emptyItem();
+        document.getElementById('editSlotBadge').textContent = slotMeta.label;
+        document.getElementById('editSlotTitle').textContent = it.name || `${slotMeta.label} 정보 편집`;
+        document.getElementById('eqPaste').value = '';
+
+        const fieldDefs = [
+          ['name', '아이템 이름', 'text', 'col-span-2 sm:col-span-3'],
+          ['reqLvl', '요구 레벨', 'number', ''],
+          ...(slotMeta.isWeapon ? [
+            ['eleDps', '원소 DPS', 'number', ''],
+            ['physDps', '물리 DPS', 'number', ''],
+            ['critChance', '치명타 확률(%)', 'number', ''],
+            ['aps', '초당 공격 횟수', 'number', '']
+          ] : []),
+          ['skillLvl', '스킬 레벨 +', 'number', ''],
+          ['atkSpd', '공격 속도(%)', 'number', ''],
+          ['critMulti', '치명타 피해(%)', 'number', ''],
+          ['flatEle', '플랫 원소합', 'number', ''],
+          ['spirit', '정신력 +', 'number', ''],
+          ['moveSpd', '이동 속도(%)', 'number', ''],
+          ['life', '최대 생명력', 'number', ''],
+          ['es', '에너지 보호막', 'number', ''],
+          ['eva', '회피', 'number', ''],
+          ['fireRes', '화염 저항(%)', 'number', ''],
+          ['coldRes', '냉기 저항(%)', 'number', ''],
+          ['lightRes', '번개 저항(%)', 'number', ''],
+          ['chaosRes', '카오스 저항(%)', 'number', ''],
+          ['addStr', '힘 +', 'number', ''],
+          ['addDex', '민첩 +', 'number', ''],
+          ['addInt', '지능 +', 'number', '']
+        ];
+
+        const form = document.getElementById('equippedEditorForm');
+        form.innerHTML = fieldDefs.map(([key, label, type, span]) => `
+          <div class="${span}">
+            <label class="block text-[11px] text-slate-400 mb-0.5">${label}</label>
+            <input id="eq_${key}" type="${type}" step="any" class="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs" value="${escapeHtml(it[key] ?? (type === 'text' ? '' : 0))}">
+          </div>
+        `).join('');
+      }
+
+      // TAB 3: Character & Weights
+      function renderCharacterTab() {
+        const c = state.character;
+        ['name', 'level', 'str', 'dex', 'int', 'life', 'es', 'spirit', 'fireRes', 'coldRes', 'lightRes', 'chaosRes'].forEach(k => {
+          const el = document.getElementById('ch_' + k);
+          if (el) el.value = c[k] ?? '';
+        });
+
+        document.getElementById('activePresetLabel').textContent = PRESETS[state.preset]?.label || '사용자 설정';
+        const wrap = document.getElementById('weightSliders');
+        wrap.innerHTML = WEIGHT_META.map(m => {
+          const val = state.weights[m.key] ?? 0;
+          return `
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">${m.label}</span>
+                <span id="wval_${m.key}" class="font-bold text-amber-300">${val}</span>
+              </div>
+              <input type="range" data-wkey="${m.key}" min="0" max="${m.max}" step="${m.step}" value="${val}" class="w-full accent-amber-400 cursor-pointer">
+            </div>
+          `;
+        }).join('');
+
+        wrap.querySelectorAll('[data-wkey]').forEach(slider => {
+          slider.addEventListener('input', () => {
+            const key = slider.dataset.wkey;
+            state.weights[key] = Number(slider.value);
+            document.getElementById('wval_' + key).textContent = slider.value;
+            saveState();
+            renderComparison();
+            renderEquippedList();
+          });
+        });
+      }
+
+      // Tabs switching
+      function switchTab(tabId) {
+        document.querySelectorAll('[data-tab]').forEach(b => {
+          b.classList.toggle('active', b.dataset.tab === tabId);
+        });
+        ['compare', 'equipped', 'character'].forEach(id => {
+          document.getElementById('tab-' + id).classList.toggle('hidden', id !== tabId);
+        });
+        if (tabId === 'equipped') { renderEquippedList(); renderEquippedEditor(); }
+        if (tabId === 'character') renderCharacterTab();
+      }
+
+      // Bind global events
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('presetSelect').value = state.preset;
+      document.getElementById('presetSelect').addEventListener('change', (e) => {
+        const p = e.target.value;
+        state.preset = p;
+        state.weights = { ...PRESETS[p].weights };
+        saveState();
+        renderComparison();
+        renderEquippedList();
+        renderCharacterTab();
+        showToast(`평가 기준을 '${PRESETS[p].label}'(으)로 변경했습니다.`, 'info');
+      });
+
+      // Candidate live input listeners
+      document.querySelectorAll('[id^="cand_"]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          readCandidateFromInputs();
+          renderComparison();
+        });
+      });
+
+      function handleCandidateParse(rawText) {
+        const { item, detectedSlot, parsedCount } = parsePoe2Text(rawText);
+        candidate = item;
+        if (detectedSlot) {
+          state.activeSlot = detectedSlot;
+          renderCompareSlotBar();
+          toggleWeaponFields();
+        }
+        syncCandidateToInputs();
+        renderComparison();
+        const st = document.getElementById('parseStatus');
+        if (parsedCount > 0) {
+          const slotLabel = SLOTS.find(s => s.id === state.activeSlot)?.label || '';
+          st.textContent = `분석 완료 (${parsedCount}개 항목 인식${detectedSlot ? ` · ${slotLabel} 자동 선택` : ''})`;
+          st.className = 'text-[11px] text-emerald-400 font-semibold';
+        } else {
+          st.textContent = '인식된 수치가 없습니다. PoE2 한글 툴팁 텍스트인지 확인해 주세요.';
+          st.className = 'text-[11px] text-amber-400';
+        }
+      }
+
+      document.getElementById('parseCandidateBtn').addEventListener('click', () => {
+        handleCandidateParse(document.getElementById('candidatePaste').value);
+      });
+
+      document.getElementById('candidatePaste').addEventListener('paste', (e) => {
+        setTimeout(() => {
+          handleCandidateParse(e.target.value);
+        }, 30);
+      });
+
+      document.getElementById('clearCandidateBtn').addEventListener('click', () => {
+        candidate = emptyItem();
+        document.getElementById('candidatePaste').value = '';
+        document.getElementById('parseStatus').textContent = '초기화되었습니다.';
+        document.getElementById('parseStatus').className = 'text-[11px] text-slate-400';
+        syncCandidateToInputs();
+        renderComparison();
+      });
+
+      // Sample buttons
+      document.querySelectorAll('[data-sample]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const sample = SAMPLES[btn.dataset.sample];
+          if (!sample) return;
+          document.getElementById('candidatePaste').value = sample.text;
+          handleCandidateParse(sample.text);
+          showToast('테스트 샘플을 불러와 비교했습니다.', 'info');
+        });
+      });
+
+      // Equip candidate button
+      document.getElementById('equipCandidateBtn').addEventListener('click', () => {
+        readCandidateFromInputs();
+        if (!candidate.name && scoreItem(candidate, state.activeSlot) === 0) {
+          showToast('먼저 비교할 아이템을 입력해 주세요.', 'warn');
+          return;
+        }
+        const slotId = state.activeSlot;
+        const oldItem = state.equipped[slotId] || emptyItem();
+        // Update character delta automatically
+        const c = state.character;
+        c.str += (candidate.addStr || 0) - (oldItem.addStr || 0);
+        c.dex += (candidate.addDex || 0) - (oldItem.addDex || 0);
+        c.int += (candidate.addInt || 0) - (oldItem.addInt || 0);
+        c.life += (candidate.life || 0) - (oldItem.life || 0);
+        c.es += (candidate.es || 0) - (oldItem.es || 0);
+        c.spirit += (candidate.spirit || 0) - (oldItem.spirit || 0);
+        c.fireRes += (candidate.fireRes || 0) - (oldItem.fireRes || 0);
+        c.coldRes += (candidate.coldRes || 0) - (oldItem.coldRes || 0);
+        c.lightRes += (candidate.lightRes || 0) - (oldItem.lightRes || 0);
+        c.chaosRes += (candidate.chaosRes || 0) - (oldItem.chaosRes || 0);
+
+        state.equipped[slotId] = { ...candidate };
+        candidate = emptyItem();
+        document.getElementById('candidatePaste').value = '';
+        saveState();
+        syncCandidateToInputs();
+        renderCharStrip();
+        renderComparison();
+        renderEquippedList();
+        showToast('착용 장비를 교체하고 캐릭터 스탯에 반영했습니다!', 'success');
+      });
+
+      // Tab 2: Parse & Save Equipped
+      document.getElementById('parseEqBtn').addEventListener('click', () => {
+        const raw = document.getElementById('eqPaste').value;
+        const { item, parsedCount } = parsePoe2Text(raw);
+        if (parsedCount === 0) {
+          showToast('인식된 항목이 없습니다. 한글 툴팁 텍스트를 확인해 주세요.', 'warn');
+          return;
+        }
+        state.equipped[state.editSlot] = item;
+        saveState();
+        renderEquippedList();
+        renderEquippedEditor();
+        renderComparison();
+        showToast(`착용 장비 자동 입력 완료 (${parsedCount}개 항목)`, 'success');
+      });
+
+      document.getElementById('saveEquippedBtn').addEventListener('click', () => {
+        const updated = emptyItem();
+        document.querySelectorAll('[id^="eq_"]').forEach(el => {
+          const key = el.id.replace('eq_', '');
+          updated[key] = el.type === 'text' ? el.value.trim() : (Number(el.value) || 0);
+        });
+        state.equipped[state.editSlot] = updated;
+        saveState();
+        renderEquippedList();
+        renderComparison();
+        showToast('착용 장비 정보를 저장했습니다.', 'success');
+      });
+
+      // Tab 3: Save Character & Reset
+      document.getElementById('saveCharBtn').addEventListener('click', () => {
+        const c = state.character;
+        c.name = document.getElementById('ch_name').value.trim() || '내 캐릭터';
+        ['level', 'str', 'dex', 'int', 'life', 'es', 'spirit', 'fireRes', 'coldRes', 'lightRes', 'chaosRes'].forEach(k => {
+          c[k] = Number(document.getElementById('ch_' + k).value) || 0;
+        });
+        saveState();
+        renderCharStrip();
+        renderComparison();
+        showToast('캐릭터 스탯이 저장되었습니다.', 'success');
+      });
+
+      document.getElementById('resetSojuBtn').addEventListener('click', () => {
+        state = defaultState();
+        saveState();
+        document.getElementById('presetSelect').value = state.preset;
+        renderCharStrip();
+        renderCompareSlotBar();
+        toggleWeaponFields();
+        renderComparison();
+        renderEquippedList();
+        renderCharacterTab();
+        showToast('Soju_Dad (Lv.67) 기본 정보로 복원했습니다.', 'info');
+      });
+
+      // Backup Modal
+      const backupModal = document.getElementById('backupModal');
+      document.getElementById('openBackupBtn').addEventListener('click', () => {
+        document.getElementById('backupTextarea').value = JSON.stringify(state, null, 2);
+        backupModal.classList.remove('hidden');
+        backupModal.classList.add('flex');
+      });
+      document.getElementById('closeBackupBtn').addEventListener('click', () => {
+        backupModal.classList.add('hidden');
+        backupModal.classList.remove('flex');
+      });
+      document.getElementById('copyBackupBtn').addEventListener('click', () => {
+        const ta = document.getElementById('backupTextarea');
+        ta.select();
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(ta.value);
+          } else {
+            document.execCommand('copy');
+          }
+          showToast('JSON 백업 데이터를 복사했습니다.', 'success');
+        } catch (e) {
+          showToast('직접 드래그해서 복사해 주세요.', 'warn');
+        }
+      });
+      document.getElementById('applyBackupBtn').addEventListener('click', () => {
+        try {
+          const parsed = JSON.parse(document.getElementById('backupTextarea').value);
+          if (!parsed.character || !parsed.equipped) throw new Error('invalid');
+          state = { ...defaultState(), ...parsed };
+          saveState();
+          document.getElementById('presetSelect').value = state.preset;
+          renderCharStrip();
+          renderCompareSlotBar();
+          toggleWeaponFields();
+          renderComparison();
+          renderEquippedList();
+          renderCharacterTab();
+          backupModal.classList.add('hidden');
+          backupModal.classList.remove('flex');
+          showToast('백업 데이터를 성공적으로 복원했습니다!', 'success');
+        } catch (e) {
+          showToast('올바른 JSON 형식이 아닙니다.', 'error');
+        }
+      });
+
+      // --- Client-side OCR for PoE2 Item Screenshots (Tesseract.js) ---
+      let lastUploadedImageUrl = null;
+      let ocrWorkerPromise = null;
+
+      function preprocessTooltipImage(imgSrc) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = img.width < 700 ? 2 : 1.5;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const d = imgData.data;
+            let lumSum = 0;
+            for (let i = 0; i < d.length; i += 4) {
+              lumSum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            }
+            const avgLum = lumSum / (d.length / 4);
+            const isDarkBg = avgLum < 128;
+
+            for (let i = 0; i < d.length; i += 4) {
+              let g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              if (isDarkBg) g = 255 - g; // invert PoE2 dark tooltip to black-on-white
+              // Contrast stretch
+              g = Math.max(0, Math.min(255, (g - 128) * 1.65 + 128));
+              d[i] = d[i + 1] = d[i + 2] = g;
+            }
+            ctx.putImageData(imgData, 0, 0);
+            resolve(canvas.toDataURL('image/png'));
+          };
+          img.onerror = () => resolve(imgSrc);
+          img.src = imgSrc;
+        });
+      }
+
+      async function runImageOcr(imgSrc, onProgress) {
+        if (typeof Tesseract === 'undefined' || !Tesseract.createWorker) {
+          throw new Error('OCR 엔진을 불러오지 못했습니다 (오프라인 상태일 수 있습니다).');
+        }
+        const processed = await preprocessTooltipImage(imgSrc);
+        if (!ocrWorkerPromise) {
+          ocrWorkerPromise = Tesseract.createWorker('kor+eng', 1, {
+            logger: (m) => {
+              if (onProgress && m && typeof m.progress === 'number') {
+                onProgress(m.status || '처리 중', Math.round(m.progress * 100));
+              }
+            }
+          });
+        }
+        const worker = await ocrWorkerPromise;
+        const result = await worker.recognize(processed);
+        return (result && result.data && result.data.text) ? result.data.text : '';
+      }
+
+      function setOcrProgress(visible, text = '', pct = 0) {
+        const wrap = document.getElementById('ocrProgressWrap');
+        wrap.classList.toggle('hidden', !visible);
+        if (visible) {
+          document.getElementById('ocrStatusText').textContent = text;
+          document.getElementById('ocrPctText').textContent = `${pct}%`;
+          document.getElementById('ocrProgressBar').style.width = `${pct}%`;
+        }
+      }
+
+      async function processCandidateImageFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('이미지 파일만 업로드할 수 있습니다.', 'warn');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          lastUploadedImageUrl = ev.target.result;
+          const preview = document.getElementById('candidateImgPreview');
+          preview.src = lastUploadedImageUrl;
+          document.getElementById('imgPreviewWrap').classList.remove('hidden');
+          await executeCandidateOcr(lastUploadedImageUrl);
+        };
+        reader.readAsDataURL(file);
+      }
+
+      async function executeCandidateOcr(imgDataUrl) {
+        setOcrProgress(true, '한글 OCR 엔진 로딩 중... (첫 1회만 몇 초 걸립니다)', 15);
+        try {
+          const text = await runImageOcr(imgDataUrl, (status, pct) => {
+            const label = status.includes('recognizing') ? '아이템 옵션 글자 인식 중...' : '한글 OCR 모델 준비 중...';
+            setOcrProgress(true, label, Math.max(10, pct));
+          });
+          setOcrProgress(false);
+          document.getElementById('candidatePaste').value = text.trim();
+          handleCandidateParse(text);
+          showToast('캡쳐 이미지 인식이 완료되었습니다! 빠진 숫자만 살짝 확인해 주세요.', 'success');
+        } catch (err) {
+          setOcrProgress(false);
+          ocrWorkerPromise = null;
+          showToast('이미지 자동 인식에 실패했습니다. 미리보기를 보며 아래 칸에 직접 입력해 주세요.', 'warn');
+        }
+      }
+
+      // Dropzone & file input events
+      const imgDropZone = document.getElementById('imgDropZone');
+      const candidateImgInput = document.getElementById('candidateImgInput');
+
+      document.getElementById('pickImgBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        candidateImgInput.click();
+      });
+      imgDropZone.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        candidateImgInput.click();
+      });
+      candidateImgInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          processCandidateImageFile(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+      imgDropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        imgDropZone.classList.add('border-amber-400', 'bg-amber-500/10');
+      });
+      imgDropZone.addEventListener('dragleave', () => {
+        imgDropZone.classList.remove('border-amber-400', 'bg-amber-500/10');
+      });
+      imgDropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        imgDropZone.classList.remove('border-amber-400', 'bg-amber-500/10');
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) processCandidateImageFile(file);
+      });
+
+      document.getElementById('rerunOcrBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (lastUploadedImageUrl) executeCandidateOcr(lastUploadedImageUrl);
+      });
+      document.getElementById('removeImgBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        lastUploadedImageUrl = null;
+        document.getElementById('candidateImgPreview').removeAttribute('src');
+        document.getElementById('imgPreviewWrap').classList.add('hidden');
+        setOcrProgress(false);
+      });
+
+      // Global clipboard image paste (Win+Shift+S -> Ctrl+V)
+      document.addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (const it of items) {
+          if (it.type && it.type.startsWith('image/')) {
+            const file = it.getAsFile();
+            if (file) {
+              e.preventDefault();
+              switchTab('compare');
+              processCandidateImageFile(file);
+              break;
+            }
+          }
+        }
+      });
+
+      // Tab 2 Equipped Screenshot OCR
+      const eqImgInput = document.getElementById('eqImgInput');
+      document.getElementById('eqImgBtn').addEventListener('click', () => eqImgInput.click());
+      eqImgInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        e.target.value = '';
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          showToast('착용 장비 캡쳐 글자를 인식 중입니다...', 'info');
+          try {
+            const text = await runImageOcr(ev.target.result);
+            document.getElementById('eqPaste').value = text.trim();
+            const { item, parsedCount } = parsePoe2Text(text);
+            if (parsedCount > 0) {
+              state.equipped[state.editSlot] = item;
+              saveState();
+              renderEquippedList();
+              renderEquippedEditor();
+              renderComparison();
+              showToast(`착용 장비 캡쳐 인식 완료 (${parsedCount}개 항목 반영)`, 'success');
+            } else {
+              showToast('인식된 항목이 적습니다. 텍스트를 확인하거나 직접 숫자를 입력해 주세요.', 'warn');
+            }
+          } catch (err) {
+            ocrWorkerPromise = null;
+            showToast('캡쳐 인식에 실패했습니다. 텍스트 붙여넣기나 직접 입력을 이용해 주세요.', 'warn');
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // Initial render
+      renderCharStrip();
+      renderCompareSlotBar();
+      toggleWeaponFields();
+      syncCandidateToInputs();
+      renderComparison();
+    })();
+  </script>
+</body>
+</html>
