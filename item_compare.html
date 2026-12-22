@@ -128,6 +128,9 @@
       <button type="button" data-tab="character" class="tab-btn shrink-0 rounded-xl border border-slate-700/80 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-300 transition">
         3. 내 캐릭터 스탯 · 가중치
       </button>
+      <button type="button" data-tab="price" class="tab-btn shrink-0 rounded-xl border border-slate-700/80 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-300 transition">
+        4. 아이템 시세 추정
+      </button>
     </div>
   </header>
 
@@ -531,6 +534,128 @@
       </div>
     </section>
 
+
+    <!-- TAB 4: PRICE ESTIMATOR -->
+    <section id="tab-price" class="hidden space-y-4">
+      <!-- Top Controls Bar -->
+      <div class="panel rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="pullFromCompareBtn" type="button" class="rounded-xl bg-amber-500 hover:bg-amber-400 px-3.5 py-1.5 text-xs font-bold text-slate-950 transition">
+            1번 탭 아이템 불러오기
+          </button>
+          <span class="text-[11px] text-slate-400">시세 샘플:</span>
+          <button type="button" data-psample="divine_talisman" class="rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/35 px-2.5 py-1 text-[11px] font-semibold text-purple-300 transition">디바인급 부적</button>
+          <button type="button" data-psample="mid_boots" class="rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 transition">중급 저항+이속 장화</button>
+          <button type="button" data-psample="vendor_trash" class="rounded-lg bg-slate-700/60 hover:bg-slate-600/60 border border-slate-600 px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition">상점행 아이템</button>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs">
+          <label for="divRateInput" class="text-slate-400 shrink-0">환율 기준: 1 신성한 오브 =</label>
+          <input id="divRateInput" type="number" min="10" max="1000" class="input-dark w-20 rounded-lg px-2 py-1 text-xs text-right font-bold text-amber-300" value="120">
+          <span class="text-slate-400">엑잘</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Left: Price Check Input (5 cols) -->
+        <div class="lg:col-span-5 panel rounded-2xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold gold-text">시세 확인할 아이템 입력</h2>
+            <button id="clearPriceBtn" type="button" class="text-xs text-slate-400 hover:text-rose-300 transition">초기화</button>
+          </div>
+
+          <!-- Screenshot OCR Upload for Price Tab -->
+          <div id="priceDropZone" class="rounded-xl border-2 border-dashed border-slate-700 hover:border-amber-400/70 bg-slate-900/60 p-3 transition cursor-pointer">
+            <input id="priceImgInput" type="file" accept="image/*" class="hidden">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-amber-200">캡쳐 이미지로 시세 확인 (OCR)</div>
+                <div class="text-[11px] text-slate-400">클릭 · 드래그 · <kbd class="px-1 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200 font-mono text-[10px]">Win+Shift+S</kbd> 후 <kbd class="px-1 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200 font-mono text-[10px]">Ctrl+V</kbd></div>
+              </div>
+              <button id="pickPriceImgBtn" type="button" class="rounded-lg bg-slate-700 hover:bg-slate-600 px-2.5 py-1.5 text-[11px] font-semibold text-white shrink-0">이미지 선택</button>
+            </div>
+            <div id="priceOcrProgressWrap" class="hidden mt-2.5 space-y-1">
+              <div class="flex items-center justify-between text-[11px]">
+                <span id="priceOcrStatus" class="text-amber-300 font-semibold">인식 중...</span>
+                <span id="priceOcrPct" class="text-slate-300 font-mono">0%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                <div id="priceOcrBar" class="h-full bg-amber-400 transition-all duration-150" style="width: 0%"></div>
+              </div>
+            </div>
+            <div id="priceImgPreviewWrap" class="hidden mt-2.5 pt-2 border-t border-slate-800">
+              <div class="flex justify-between items-center mb-1">
+                <span class="text-[11px] text-slate-400">캡쳐 미리보기</span>
+                <button id="removePriceImgBtn" type="button" class="rounded bg-slate-800 hover:bg-rose-900/60 px-2 py-0.5 text-[10px] text-slate-300">제거</button>
+              </div>
+              <img id="priceImgPreview" alt="시세 확인 캡쳐" class="max-h-48 w-auto mx-auto rounded-lg border border-slate-700 object-contain bg-black">
+            </div>
+          </div>
+
+          <!-- Slot Override & Text Paste -->
+          <div class="flex items-center gap-2">
+            <label for="priceSlotSelect" class="text-xs text-slate-400 shrink-0">부위:</label>
+            <select id="priceSlotSelect" class="input-dark flex-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+              <option value="weapon">무기 (부적 · 근접 · 활 · 마법봉)</option>
+              <option value="helmet">투구</option>
+              <option value="body">갑옷</option>
+              <option value="gloves">장갑</option>
+              <option value="boots">장화</option>
+              <option value="amulet">목걸이</option>
+              <option value="ring1">반지</option>
+              <option value="belt">허리띠</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="pricePaste" class="block text-xs text-slate-400 mb-1">인게임 <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-amber-200 font-mono text-[10px]">Ctrl+C</kbd> 텍스트 붙여넣기</label>
+            <textarea id="pricePaste" rows="7" class="input-dark w-full rounded-xl p-2.5 text-xs leading-relaxed" placeholder="아이템 텍스트를 붙여넣으면 옵션 티어를 분석해 예상 시세 범위와 거래소 검색 필터를 자동으로 만들어 드립니다."></textarea>
+            <div class="flex items-center justify-between mt-1.5">
+              <span id="priceParseStatus" class="text-[11px] text-slate-400">텍스트나 캡쳐를 넣어주세요.</span>
+              <button id="runPriceCheckBtn" type="button" class="rounded-lg bg-amber-500 hover:bg-amber-400 px-3.5 py-1.5 text-xs font-bold text-slate-950 transition">시세 추정하기</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Price Estimation & Trade Search Helper (7 cols) -->
+        <div class="lg:col-span-7 space-y-4">
+          <!-- Main Price Range Card -->
+          <div id="priceResultCard" class="panel rounded-2xl p-5">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Value Drivers Breakdown -->
+          <div id="priceDriversCard" class="panel rounded-2xl p-4">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Official Trade Site Search Helper -->
+          <div class="panel rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-white">공식 거래소 실거래가 확인 도우미</h3>
+                <p class="text-[11px] text-slate-400">추정치와 실제 시세를 비교할 때 아래 핵심 조건(실제 수치의 약 85~90%)만 넣으면 가장 정확합니다.</p>
+              </div>
+              <button id="copyTradeFilterBtn" type="button" class="rounded-lg bg-slate-700 hover:bg-slate-600 px-3 py-1.5 text-xs font-semibold text-white transition">필터 요약 복사</button>
+            </div>
+
+            <div id="tradeFilterBox" class="subcard rounded-xl p-3 text-xs text-slate-300 space-y-1">
+              <!-- Populated by JS -->
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-1">
+              <a href="https://poe.game.daum.net/trade2" target="_blank" rel="noopener noreferrer" class="flex-1 min-w-[180px] text-center rounded-xl bg-amber-500 hover:bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 transition">
+                한국 공식 거래소 열기 (카카오) ↗
+              </a>
+              <a href="https://www.pathofexile.com/trade2" target="_blank" rel="noopener noreferrer" class="flex-1 min-w-[180px] text-center rounded-xl border border-slate-600 bg-slate-800 hover:bg-slate-700 px-4 py-2 text-xs font-bold text-slate-100 transition">
+                글로벌 공식 거래소 열기 ↗
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <script>
@@ -615,6 +740,7 @@
       function defaultState() {
         return {
           preset: 'oil_barrage',
+          divRate: 120,
           weights: { ...PRESETS.oil_barrage.weights },
           activeSlot: 'weapon',
           editSlot: 'weapon',
@@ -1329,15 +1455,18 @@
       }
 
       // Tabs switching
+      let currentTab = 'compare';
       function switchTab(tabId) {
+        currentTab = tabId;
         document.querySelectorAll('[data-tab]').forEach(b => {
           b.classList.toggle('active', b.dataset.tab === tabId);
         });
-        ['compare', 'equipped', 'character'].forEach(id => {
+        ['compare', 'equipped', 'character', 'price'].forEach(id => {
           document.getElementById('tab-' + id).classList.toggle('hidden', id !== tabId);
         });
         if (tabId === 'equipped') { renderEquippedList(); renderEquippedEditor(); }
         if (tabId === 'character') renderCharacterTab();
+        if (tabId === 'price') renderPriceResult();
       }
 
       // Bind global events
@@ -1705,8 +1834,12 @@
             const file = it.getAsFile();
             if (file) {
               e.preventDefault();
-              switchTab('compare');
-              processCandidateImageFile(file);
+              if (currentTab === 'price') {
+                processPriceImageFile(file);
+              } else {
+                switchTab('compare');
+                processCandidateImageFile(file);
+              }
               break;
             }
           }
@@ -1743,6 +1876,440 @@
           }
         };
         reader.readAsDataURL(file);
+      });
+
+      // --- TAB 4: Item Price Estimator (PoE2 1.0 Heuristic Valuation) ---
+      const PRICE_SAMPLES = {
+        divine_talisman: {
+          slot: 'weapon',
+          text: `아이템 종류: 부적
+희귀도: 희귀
+천둥의 송곳니
+가시투성이 부적
+--------
+물리 피해: 64-106
+화염 피해: 112-178
+냉기 피해: 94-149
+번개 피해: 14-215
+치명타 명중 확률: 14.20%
+초당 공격 횟수: 1.35
+--------
+아이템 레벨: 82
+요구 사항: 레벨 67, 86 힘, 65 지능
+--------
+모든 근접 스킬 레벨 +4
+공격 속도 16% 증가
+치명타 피해 보너스 +26%`
+        },
+        mid_boots: {
+          slot: 'boots',
+          text: `아이템 종류: 장화
+희귀도: 희귀
+질풍의 발걸음
+번쩍이는 장화
+--------
+회피: 210
+에너지 보호막: 118
+--------
+아이템 레벨: 79
+요구 사항: 레벨 65
+--------
+이동 속도 35% 증가
+최대 생명력 +78
+화염 저항 +36%
+번개 저항 +34%
+카오스 저항 +19%`
+        },
+        vendor_trash: {
+          slot: 'gloves',
+          text: `아이템 종류: 장갑
+희귀도: 희귀
+낡은 손아귀
+가죽 장갑
+--------
+회피: 68
+--------
+요구 사항: 레벨 42
+--------
+최대 생명력 +24
+냉기 저항 +12%
+명중 시 생명력 4 획득`
+        }
+      };
+
+      let priceItem = emptyItem();
+      let priceSlot = 'weapon';
+      let priceRawText = '';
+
+      function estimateItemPrice(item, slotId, rawText) {
+        const drivers = [];
+        const penalties = [];
+        let pts = 0;
+
+        const isCorrupted = /타락/.test(rawText || '');
+        const isSpiny = /가시투성이 부적/.test((item.name || '') + ' ' + (rawText || ''));
+        const ilvlMatch = (rawText || '').match(/아이템 레벨:\s*(\d+)/);
+        const ilvl = ilvlMatch ? Number(ilvlMatch[1]) : 0;
+
+        const totalRes = (item.fireRes || 0) + (item.coldRes || 0) + (item.lightRes || 0);
+        const totalDps = Number(((item.eleDps || 0) + (item.physDps || 0)).toFixed(1));
+        const totalAttr = (item.addStr || 0) + (item.addDex || 0) + (item.addInt || 0);
+
+        if (slotId === 'weapon') {
+          if (isSpiny) { pts += 12; drivers.push({ label: '가시투성이 부적 (11% 치확 종결 베이스)', tier: 'high' }); }
+          if (item.eleDps >= 480) { pts += 58; drivers.push({ label: `원소 DPS ${item.eleDps} (최상급 엔드게임)`, tier: 'divine' }); }
+          else if (item.eleDps >= 380) { pts += 38; drivers.push({ label: `원소 DPS ${item.eleDps} (15티어 주력급)`, tier: 'high' }); }
+          else if (item.eleDps >= 300) { pts += 22; drivers.push({ label: `원소 DPS ${item.eleDps} (초반 맵핑 입문급)`, tier: 'mid' }); }
+          else if (totalDps >= 480) { pts += 40; drivers.push({ label: `총 DPS ${totalDps} (고화력 무기)`, tier: 'high' }); }
+          else if (totalDps >= 350) { pts += 22; drivers.push({ label: `총 DPS ${totalDps} (실전 화력)`, tier: 'mid' }); }
+
+          if (item.critChance >= 13.5) { pts += 24; drivers.push({ label: `치명타 확률 ${item.critChance}% (고티어 치확)`, tier: 'divine' }); }
+          else if (item.critChance >= 11) { pts += 10; drivers.push({ label: `치명타 확률 ${item.critChance}%`, tier: 'mid' }); }
+
+          if (item.skillLvl >= 4) { pts += 34; drivers.push({ label: `스킬 레벨 +${item.skillLvl} (핵심 고가 옵션)`, tier: 'divine' }); }
+          else if (item.skillLvl >= 2) { pts += 18; drivers.push({ label: `스킬 레벨 +${item.skillLvl}`, tier: 'high' }); }
+
+          if (item.atkSpd >= 15) { pts += 14; drivers.push({ label: `공격 속도 +${item.atkSpd}%`, tier: 'high' }); }
+          if (item.critMulti >= 22) { pts += 12; drivers.push({ label: `치명타 피해 보너스 +${item.critMulti}%`, tier: 'high' }); }
+          if (ilvl >= 81) { pts += 8; drivers.push({ label: `아이템 레벨 ${ilvl} (1티어 제작 가능)`, tier: 'mid' }); }
+        } else {
+          // Armor & Jewelry
+          if (slotId === 'boots') {
+            if (item.moveSpd >= 35) { pts += 34; drivers.push({ label: `이동 속도 ${item.moveSpd}% (최상급)`, tier: 'divine' }); }
+            else if (item.moveSpd >= 30) { pts += 20; drivers.push({ label: `이동 속도 ${item.moveSpd}% (필수 기준 충족)`, tier: 'high' }); }
+            else if (item.moveSpd >= 20) { pts += 8; drivers.push({ label: `이동 속도 ${item.moveSpd}%`, tier: 'mid' }); }
+            else { penalties.push('장화에 이동 속도 25~30%+가 없어 거래소 수요가 낮습니다.'); }
+          }
+
+          if (item.skillLvl >= 3) { pts += 36; drivers.push({ label: `스킬 레벨 +${item.skillLvl} (최상급 유효옵)`, tier: 'divine' }); }
+          else if (item.skillLvl >= 2) { pts += 24; drivers.push({ label: `스킬 레벨 +${item.skillLvl} (고가 유효옵)`, tier: 'high' }); }
+          else if (item.skillLvl >= 1) { pts += 12; drivers.push({ label: `스킬 레벨 +${item.skillLvl}`, tier: 'mid' }); }
+
+          if (item.spirit >= 45) { pts += 28; drivers.push({ label: `정신력 +${item.spirit} (고티어 정신력)`, tier: 'divine' }); }
+          else if (item.spirit >= 30) { pts += 16; drivers.push({ label: `정신력 +${item.spirit}`, tier: 'high' }); }
+          else if (item.spirit >= 15) { pts += 7; drivers.push({ label: `정신력 +${item.spirit}`, tier: 'mid' }); }
+
+          if (totalRes >= 100) { pts += 28; drivers.push({ label: `3원소 저항합 ${totalRes}% (초고저항)`, tier: 'divine' }); }
+          else if (totalRes >= 70) { pts += 18; drivers.push({ label: `3원소 저항합 ${totalRes}% (고저항)`, tier: 'high' }); }
+          else if (totalRes >= 45) { pts += 9; drivers.push({ label: `3원소 저항합 ${totalRes}%`, tier: 'mid' }); }
+
+          if (item.chaosRes >= 25) { pts += 16; drivers.push({ label: `카오스 저항 +${item.chaosRes}% (고가 저항)`, tier: 'high' }); }
+          else if (item.chaosRes >= 15) { pts += 9; drivers.push({ label: `카오스 저항 +${item.chaosRes}%`, tier: 'mid' }); }
+
+          if (item.es >= 350) { pts += 26; drivers.push({ label: `에너지 보호막 ${item.es} (CI 엔드급)`, tier: 'divine' }); }
+          else if (item.es >= 180) { pts += 14; drivers.push({ label: `에너지 보호막 ${item.es}`, tier: 'high' }); }
+          else if (item.es >= 90) { pts += 7; drivers.push({ label: `에너지 보호막 ${item.es}`, tier: 'mid' }); }
+
+          if (item.life >= 100) { pts += 16; drivers.push({ label: `최대 생명력 +${item.life} (고티어)`, tier: 'high' }); }
+          else if (item.life >= 65) { pts += 9; drivers.push({ label: `최대 생명력 +${item.life}`, tier: 'mid' }); }
+
+          if (item.atkSpd >= 12) { pts += 14; drivers.push({ label: `공격 속도 +${item.atkSpd}%`, tier: 'high' }); }
+          if (item.critMulti >= 20) { pts += 14; drivers.push({ label: `치명타 피해 보너스 +${item.critMulti}%`, tier: 'high' }); }
+          if (item.flatEle >= 30) { pts += 14; drivers.push({ label: `플랫 원소 피해 추가 (평균 ${item.flatEle})`, tier: 'high' }); }
+          if (totalAttr >= 45) { pts += 10; drivers.push({ label: `능력치 합 +${totalAttr}`, tier: 'mid' }); }
+        }
+
+        if (isCorrupted) {
+          pts = Math.round(pts * 0.85);
+          penalties.push('타락 상태라 추가 제작/룬 변경이 불가해 거래가가 15~25% 낮게 형성될 수 있습니다.');
+        }
+        if (drivers.length <= 1 && pts < 25) {
+          penalties.push('핵심 유효 옵션이 1개 이하로, 거래소에 올려도 팔리기 어렵습니다.');
+        }
+
+        const divRate = Math.max(10, Number(state.divRate) || 120);
+        let tierName, badgeCls, minEx, maxEx, advice;
+        if (pts < 18) {
+          tierName = '상점행 / 분해 추천';
+          badgeCls = 'bg-slate-700/70 text-slate-300 border-slate-600';
+          minEx = 0; maxEx = 1;
+          advice = '거래소 등록 시간 대비 효율이 낮습니다. 상점에 골드로 팔거나 분해 작업대에서 재료를 회수하세요.';
+        } else if (pts < 38) {
+          tierName = '저가 실전 매물';
+          badgeCls = 'bg-sky-500/20 text-sky-300 border-sky-500/40';
+          minEx = 1; maxEx = 6;
+          advice = '초반 맵핑용으로 1~5엑잘에 빠르게 처분하거나, 본인에게 부족한 저항/스탯이 맞으면 직접 쓰는 편이 낫습니다.';
+        } else if (pts < 62) {
+          tierName = '중급 인기 매물';
+          badgeCls = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+          minEx = 10; maxEx = 35;
+          advice = '유효 옵션 조합이 좋습니다. 공식 거래소에서 유사 매물 최저가를 확인한 뒤 15~30엑잘 선에서 올려보세요.';
+        } else if (pts < 90) {
+          tierName = '고급 코어 매물';
+          badgeCls = 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+          minEx = 40; maxEx = Math.max(110, Math.round(divRate * 0.95));
+          advice = '엔드게임 주력급 옵션입니다. 싸게 올리지 마시고 아래 추천 필터로 거래소 실거래가를 꼭 확인하세요.';
+        } else {
+          tierName = '디바인급 최상위 매물';
+          badgeCls = 'bg-purple-500/25 text-purple-200 border-purple-400/50';
+          const estDivMin = pts >= 115 ? 2.5 : 1.0;
+          const estDivMax = pts >= 115 ? 6.0 : 3.0;
+          minEx = Math.round(divRate * estDivMin);
+          maxEx = Math.round(divRate * estDivMax);
+          advice = '최상급 티어 조합입니다! 즉시 귓말이 쏟아지면 가격이 너무 낮다는 신호이니 넉넉히 올린 뒤 천천히 낮추세요.';
+        }
+
+        // Build recommended trade filters (at ~85-90% of item values)
+        const filters = [];
+        const slotLabel = SLOTS.find(s => s.id === slotId)?.label || '장비';
+        filters.push(`아이템 종류: ${isSpiny ? '가시투성이 부적' : slotLabel}`);
+        if (slotId === 'weapon') {
+          if (item.eleDps >= 200) filters.push(`원소 초당 피해(eDPS): 최소 ${Math.floor(item.eleDps * 0.88)}`);
+          else if (totalDps >= 250) filters.push(`총 초당 피해(DPS): 최소 ${Math.floor(totalDps * 0.88)}`);
+          if (item.critChance >= 10) filters.push(`치명타 명중 확률: 최소 ${(item.critChance - 0.5).toFixed(1)}%`);
+          if (item.skillLvl >= 1) filters.push(`모든 근접/공격 스킬 레벨: 최소 +${item.skillLvl}`);
+        } else {
+          if (slotId === 'boots' && item.moveSpd >= 20) filters.push(`이동 속도: 최소 ${item.moveSpd}%`);
+          if (item.skillLvl >= 1) filters.push(`스킬 레벨: 최소 +${item.skillLvl}`);
+          if (item.spirit >= 20) filters.push(`정신력: 최소 +${Math.floor(item.spirit * 0.85)}`);
+          if (item.es >= 100) filters.push(`에너지 보호막: 최소 ${Math.floor(item.es * 0.85)}`);
+          if (item.life >= 60) filters.push(`최대 생명력: 최소 +${Math.floor(item.life * 0.85)}`);
+          if (totalRes >= 45) filters.push(`[유사] 총 원소 저항: 최소 ${Math.floor(totalRes * 0.85)}%`);
+          if (item.chaosRes >= 15) filters.push(`카오스 저항: 최소 +${Math.floor(item.chaosRes * 0.85)}%`);
+        }
+
+        return { pts, tierName, badgeCls, minEx, maxEx, divRate, advice, drivers, penalties, filters };
+      }
+
+      function renderPriceResult() {
+        document.getElementById('divRateInput').value = state.divRate || 120;
+        const hasItem = priceItem.name || scoreItem(priceItem, priceSlot) > 0;
+        const resCard = document.getElementById('priceResultCard');
+        const drvCard = document.getElementById('priceDriversCard');
+        const filterBox = document.getElementById('tradeFilterBox');
+
+        if (!hasItem) {
+          resCard.innerHTML = `
+            <div class="text-center py-5">
+              <div class="text-sm font-bold text-slate-300 mb-1">시세를 추정할 아이템을 넣어주세요</div>
+              <p class="text-xs text-slate-400">왼쪽에 캡쳐를 올리거나 <b class="text-amber-300">Ctrl+C</b> 텍스트를 붙여넣으면, 1.0 옵션 티어 기준으로 대략적인 시세 범위와 거래소 검색 조건을 바로 뽑아드립니다.</p>
+            </div>
+          `;
+          drvCard.innerHTML = `<div class="text-xs text-slate-500 text-center py-2">아이템이 입력되면 가격을 결정한 핵심 옵션이 여기에 표시됩니다.</div>`;
+          filterBox.innerHTML = `<div class="text-slate-500">아이템을 입력하면 거래소 추천 검색 조건이 자동 생성됩니다.</div>`;
+          return;
+        }
+
+        const est = estimateItemPrice(priceItem, priceSlot, priceRawText);
+        const minDiv = (est.minEx / est.divRate).toFixed(1);
+        const maxDiv = (est.maxEx / est.divRate).toFixed(1);
+        const priceMain = est.maxEx <= 1
+          ? '상점행 (1엑잘 미만)'
+          : (est.minEx >= est.divRate
+            ? `약 ${minDiv} ~ ${maxDiv} 신성한 오브`
+            : `약 ${est.minEx} ~ ${est.maxEx} 엑잘티드 오브`);
+        const priceSub = est.maxEx <= 1
+          ? '분해 또는 골드 판매 권장'
+          : (est.minEx >= est.divRate
+            ? `(환산 약 ${est.minEx.toLocaleString()} ~ ${est.maxEx.toLocaleString()} 엑잘 · 1신성=${est.divRate}엑잘 기준)`
+            : `(약 ${minDiv} ~ ${maxDiv} 신성한 오브 상당)`);
+
+        resCard.innerHTML = `
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="space-y-1.5 flex-1 min-w-[220px]">
+              <span class="inline-block text-xs font-extrabold px-3 py-1 rounded-full border ${est.badgeCls}">${est.tierName}</span>
+              <h2 class="text-lg sm:text-xl font-extrabold text-white">${priceMain}</h2>
+              <div class="text-xs text-amber-200/90 font-medium">${priceSub}</div>
+              <p class="text-xs text-slate-300 leading-relaxed pt-1">${est.advice}</p>
+            </div>
+            <div class="subcard rounded-xl px-4 py-3 text-right shrink-0">
+              <div class="text-[11px] text-slate-400">분석 아이템</div>
+              <div class="text-xs font-bold text-white max-w-[170px] truncate mt-0.5">${escapeHtml(priceItem.name || '이름 미상')}</div>
+              <div class="text-[11px] text-amber-300 font-semibold mt-1">가치 지수 ${est.pts}점</div>
+            </div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-800 text-[11px] text-slate-400">
+            * 본 시세는 PoE2 1.0 유효 옵션 티어 조합으로 산출한 <b>대략 추정치</b>입니다. 정밀 판매가는 아래 공식 거래소에서 유사 매물을 확인하세요.
+          </div>
+        `;
+
+        const tierColors = {
+          divine: 'bg-purple-500/20 border-purple-400/40 text-purple-200',
+          high: 'bg-amber-500/15 border-amber-400/40 text-amber-200',
+          mid: 'bg-emerald-500/15 border-emerald-500/35 text-emerald-200'
+        };
+
+        drvCard.innerHTML = `
+          <h3 class="text-xs font-bold text-slate-200 mb-2">가격을 결정한 핵심 유효 옵션</h3>
+          ${est.drivers.length
+            ? `<div class="flex flex-wrap gap-1.5">${est.drivers.map(d => `<span class="rounded-lg border px-2.5 py-1 text-xs font-semibold ${tierColors[d.tier] || tierColors.mid}">${escapeHtml(d.label)}</span>`).join('')}</div>`
+            : `<div class="text-xs text-slate-400">눈에 띄는 고가 유효 옵션이 감지되지 않았습니다.</div>`}
+          ${est.penalties.length
+            ? `<ul class="mt-2.5 space-y-1 text-xs text-rose-300">${est.penalties.map(p => `<li>• ${escapeHtml(p)}</li>`).join('')}</ul>`
+            : ''}
+        `;
+
+        filterBox.innerHTML = est.filters.map(f => `<div class="flex items-center gap-2"><span class="text-amber-400">▸</span><span>${escapeHtml(f)}</span></div>`).join('');
+        filterBox.dataset.copyText = est.filters.join('\n');
+      }
+
+      function handlePriceParse(rawText) {
+        priceRawText = rawText || '';
+        const { item, detectedSlot, parsedCount } = parsePoe2Text(priceRawText);
+        priceItem = item;
+        if (detectedSlot) {
+          priceSlot = detectedSlot === 'ring2' ? 'ring1' : detectedSlot;
+          document.getElementById('priceSlotSelect').value = priceSlot;
+        }
+        const st = document.getElementById('priceParseStatus');
+        if (parsedCount > 0) {
+          st.textContent = `분석 완료 (${parsedCount}개 항목 인식)`;
+          st.className = 'text-[11px] text-emerald-400 font-semibold';
+        } else {
+          st.textContent = '인식된 옵션이 없습니다. 텍스트를 확인해 주세요.';
+          st.className = 'text-[11px] text-amber-400';
+        }
+        renderPriceResult();
+      }
+
+      async function processPriceImageFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('이미지 파일만 업로드할 수 있습니다.', 'warn');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          document.getElementById('priceImgPreview').src = ev.target.result;
+          document.getElementById('priceImgPreviewWrap').classList.remove('hidden');
+          const wrap = document.getElementById('priceOcrProgressWrap');
+          wrap.classList.remove('hidden');
+          document.getElementById('priceOcrStatus').textContent = '한글 OCR 엔진 준비 중...';
+          document.getElementById('priceOcrPct').textContent = '15%';
+          document.getElementById('priceOcrBar').style.width = '15%';
+          try {
+            const text = await runImageOcr(ev.target.result, (status, pct) => {
+              document.getElementById('priceOcrStatus').textContent = status.includes('recognizing') ? '옵션 글자 인식 중...' : 'OCR 모델 로딩 중...';
+              const p = Math.max(10, pct);
+              document.getElementById('priceOcrPct').textContent = `${p}%`;
+              document.getElementById('priceOcrBar').style.width = `${p}%`;
+            });
+            wrap.classList.add('hidden');
+            document.getElementById('pricePaste').value = text.trim();
+            handlePriceParse(text);
+            showToast('캡쳐 이미지 시세 분석을 완료했습니다!', 'success');
+          } catch (err) {
+            wrap.classList.add('hidden');
+            ocrWorkerPromise = null;
+            showToast('캡쳐 인식에 실패했습니다. 텍스트를 붙여넣어 주세요.', 'warn');
+          }
+        };
+        reader.readAsDataURL(file);
+      }
+
+      // Bind Tab 4 events
+      document.getElementById('pullFromCompareBtn').addEventListener('click', () => {
+        readCandidateFromInputs();
+        if (!candidate.name && scoreItem(candidate, state.activeSlot) === 0) {
+          showToast('1번 탭에 먼저 아이템을 입력해 주세요.', 'warn');
+          return;
+        }
+        priceItem = { ...candidate };
+        priceSlot = state.activeSlot === 'ring2' ? 'ring1' : state.activeSlot;
+        priceRawText = document.getElementById('candidatePaste').value || '';
+        document.getElementById('priceSlotSelect').value = priceSlot;
+        document.getElementById('pricePaste').value = priceRawText;
+        renderPriceResult();
+        showToast('1번 탭의 아이템을 시세 추정기로 가져왔습니다.', 'info');
+      });
+
+      document.querySelectorAll('[data-psample]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const s = PRICE_SAMPLES[btn.dataset.psample];
+          if (!s) return;
+          priceSlot = s.slot;
+          document.getElementById('priceSlotSelect').value = s.slot;
+          document.getElementById('pricePaste').value = s.text;
+          handlePriceParse(s.text);
+          showToast('시세 테스트 샘플을 분석했습니다.', 'info');
+        });
+      });
+
+      document.getElementById('divRateInput').addEventListener('input', (e) => {
+        state.divRate = Math.max(10, Number(e.target.value) || 120);
+        saveState();
+        renderPriceResult();
+      });
+
+      document.getElementById('priceSlotSelect').addEventListener('change', (e) => {
+        priceSlot = e.target.value;
+        renderPriceResult();
+      });
+
+      document.getElementById('runPriceCheckBtn').addEventListener('click', () => {
+        handlePriceParse(document.getElementById('pricePaste').value);
+      });
+
+      document.getElementById('pricePaste').addEventListener('paste', (e) => {
+        setTimeout(() => handlePriceParse(e.target.value), 30);
+      });
+
+      document.getElementById('clearPriceBtn').addEventListener('click', () => {
+        priceItem = emptyItem();
+        priceRawText = '';
+        document.getElementById('pricePaste').value = '';
+        document.getElementById('priceImgPreview').removeAttribute('src');
+        document.getElementById('priceImgPreviewWrap').classList.add('hidden');
+        document.getElementById('priceParseStatus').textContent = '초기화되었습니다.';
+        document.getElementById('priceParseStatus').className = 'text-[11px] text-slate-400';
+        renderPriceResult();
+      });
+
+      const priceDropZone = document.getElementById('priceDropZone');
+      const priceImgInput = document.getElementById('priceImgInput');
+      document.getElementById('pickPriceImgBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        priceImgInput.click();
+      });
+      priceDropZone.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        priceImgInput.click();
+      });
+      priceImgInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          processPriceImageFile(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+      priceDropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        priceDropZone.classList.add('border-amber-400', 'bg-amber-500/10');
+      });
+      priceDropZone.addEventListener('dragleave', () => {
+        priceDropZone.classList.remove('border-amber-400', 'bg-amber-500/10');
+      });
+      priceDropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        priceDropZone.classList.remove('border-amber-400', 'bg-amber-500/10');
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) processPriceImageFile(file);
+      });
+      document.getElementById('removePriceImgBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.getElementById('priceImgPreview').removeAttribute('src');
+        document.getElementById('priceImgPreviewWrap').classList.add('hidden');
+      });
+
+      document.getElementById('copyTradeFilterBtn').addEventListener('click', () => {
+        const txt = document.getElementById('tradeFilterBox').dataset.copyText || '';
+        if (!txt) {
+          showToast('먼저 시세 확인할 아이템을 입력해 주세요.', 'warn');
+          return;
+        }
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt);
+          } else {
+            const tmp = document.createElement('textarea');
+            tmp.value = txt;
+            document.body.appendChild(tmp);
+            tmp.select();
+            document.execCommand('copy');
+            tmp.remove();
+          }
+          showToast('거래소 검색 필터 요약을 복사했습니다!', 'success');
+        } catch (e) {
+          showToast('복사에 실패했습니다.', 'warn');
+        }
       });
 
       // Initial render
